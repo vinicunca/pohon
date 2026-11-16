@@ -29,7 +29,6 @@
     "ai": "catalog:",
     "nuxt": "catalog:",
     "pohon-ui": "workspace:*",
-    "scule": "catalog:",
     "vue": "catalog:",
     "zod": "catalog:"
   },

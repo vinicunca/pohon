@@ -22,6 +22,8 @@ import {
   PSlider,
   PSwitch,
   PTextarea,
+  PToggle,
+  PToggleGroup,
 } from '#components';
 
 export async function renderForm(options: {
@@ -72,6 +74,8 @@ export async function renderForm(options: {
           PFileUpload,
           PInputRating,
           PListbox,
+          PToggle,
+          PToggleGroup,
         },
         template: options.slotTemplate,
       },
