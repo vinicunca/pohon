@@ -9,6 +9,9 @@ import Toaster from '../../src/runtime/components/Toaster.vue';
 import { useToast } from '../../src/runtime/composables/useToast';
 import { renderEach } from '../component-render';
 
+// Akar keeps the close timer running after unmount, a 5s one fires once the test environment is gone
+const duration = 2 ** 31 - 1;
+
 const ToastWrapper = defineComponent({
   components: {
     PToaster: Toaster,
@@ -16,7 +19,8 @@ const ToastWrapper = defineComponent({
     ClientOnly,
   },
   inheritAttrs: false,
-  template: `<PToaster :portal="false">
+  setup: () => ({ duration }),
+  template: `<PToaster :portal="false" :duration="duration">
   <ClientOnly>
     <PToast v-bind="$attrs">
       <template v-for="(_, name) in $slots" #[name]="slotData">
@@ -186,7 +190,7 @@ describe('toast', () => {
     toast.clear();
 
     const wrapper = await mountSuspended(Toaster, {
-      props: { portal: false },
+      props: { portal: false, duration },
     });
     const body = toast.add({ title: 'Toast', onClick });
 
@@ -204,7 +208,7 @@ describe('toast', () => {
     toast.clear();
 
     const wrapper = await mountSuspended(Toaster, {
-      props: { portal: false, expand: false },
+      props: { portal: false, expand: false, duration },
     });
     toast.add({ title: 'Back' });
     toast.add({ title: 'Front' });
