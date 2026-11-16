@@ -25,6 +25,8 @@ export function getTemplates(options: ModuleOptions, uiConfig: Record<string, an
           ? `${path}/`
           : ''}${toKebabCase(component)}.ts`,
         write: true,
+        // Built from the module options alone, so Nuxt can skip it when a file is edited
+        dependsOn: [],
         getContents: async () => {
           const template = (theme as any)[component];
           let result = typeof template === 'function'
@@ -103,6 +105,7 @@ export function getTemplates(options: ModuleOptions, uiConfig: Record<string, an
     templates.push({
       filename: `ui/${path}/index.ts`,
       write: true,
+      dependsOn: [],
       getContents: () => Object.keys(themeProse).map((component) => `export { default as ${component} } from './${toKebabCase(component)}'`).join('\n'),
     });
   }
@@ -118,6 +121,7 @@ export function getTemplates(options: ModuleOptions, uiConfig: Record<string, an
   templates.push({
     filename: 'ui/index.ts',
     write: true,
+    dependsOn: [],
     getContents: () => [
       ...Object.keys(theme).map((component) => `export { default as ${component} } from './${toKebabCase(component)}'`),
       ...(hasContent
@@ -132,6 +136,7 @@ export function getTemplates(options: ModuleOptions, uiConfig: Record<string, an
   // TODO: `typeof colors[number]` should include all colors from the theme
   templates.push({
     filename: 'types/ui.d.ts',
+    dependsOn: [],
     getContents: () => {
       const iconKeys = Object.keys(uiConfig?.icons || {});
       const iconUnion = iconKeys.length
@@ -179,6 +184,8 @@ export {};
   templates.push({
     filename: 'ui-image-component.ts',
     write: true,
+    // `app.components` only changes when a file is added or removed
+    dependsOn: [],
     getContents: ({ app }) => {
       const image = app?.components?.find((c) => c.pascalName === 'NuxtImg' && !/nuxt(?:-nightly)?\/dist\/app/.test(c.filePath));
 
@@ -188,8 +195,10 @@ export {};
               { name: image.export, as: 'default' },
             ])
           : 'export default "img"',
+        // an import, not a re-export: the imports plugin only rewrites `import ... from '#imports'`,
+        // a re-export would bundle every side-effectful module behind `#imports`
         !!nuxt && hasNuxtModule('@nuxt/image', nuxt)
-          ? 'export { useImage } from \'#imports\''
+          ? 'import { useImage } from \'#imports\'\nexport { useImage }'
           : 'export const useImage = undefined as undefined | (() => { options: { provider?: string } })',
       ].join('\n');
     },
