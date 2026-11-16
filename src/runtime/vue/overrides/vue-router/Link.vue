@@ -62,7 +62,6 @@ export interface LinkSlots {
 </script>
 
 <script setup lang="ts">
-import { reactiveOmit } from '@vueuse/core';
 import { Slot, useForwardProps } from 'akar';
 import { defu } from 'defu';
 import { isEqual } from 'ohash/utils';
@@ -71,7 +70,7 @@ import { computed } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { useAppConfig } from '#imports';
 import PLinkBase from '../../../components/LinkBase.vue';
-import { mergeClasses } from '../../../utils';
+import { mergeClasses, omit } from '../../../utils';
 import { isPartiallyEqual } from '../../../utils/link';
 import { uv } from '../../../utils/uv';
 
@@ -92,7 +91,25 @@ const route = useRoute();
 
 const appConfig = useAppConfig() as Link['AppConfig'];
 
-const routerLinkProps = useForwardProps(reactiveOmit(props, 'as', 'type', 'disabled', 'active', 'exact', 'exactQuery', 'exactHash', 'activeClass', 'inactiveClass', 'to', 'href', 'raw', 'custom', 'class', 'target', 'rel', 'noRel'));
+const routerLinkProps = useForwardProps(computed(() => omit(props, [
+  'as',
+  'type',
+  'disabled',
+  'active',
+  'exact',
+  'exactQuery',
+  'exactHash',
+  'activeClass',
+  'inactiveClass',
+  'to',
+  'href',
+  'raw',
+  'custom',
+  'class',
+  'target',
+  'rel',
+  'noRel',
+])));
 
 const ui = computed(() => uv({
   extend: theme,

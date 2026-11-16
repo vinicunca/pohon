@@ -70,13 +70,12 @@ export interface LinkSlots {
 
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { reactiveOmit } from '@vueuse/core';
 import { Slot, useForwardProps } from 'akar';
 import { defu } from 'defu';
 import { hasProtocol } from 'ufo';
 import { computed } from 'vue';
 import { useAppConfig } from '#imports';
-import { mergeClasses } from '../../../utils';
+import { mergeClasses, omit } from '../../../utils';
 import { uv } from '../../../utils/uv';
 import PLinkBase from './LinkBase.vue';
 
@@ -97,7 +96,23 @@ const page = usePage();
 
 const appConfig = useAppConfig() as Link['AppConfig'];
 
-const routerLinkProps = useForwardProps(reactiveOmit(props, 'as', 'type', 'disabled', 'active', 'exact', 'activeClass', 'inactiveClass', 'to', 'href', 'raw', 'custom', 'class', 'target', 'rel', 'noRel'));
+const routerLinkProps = useForwardProps(computed(() => omit(props, [
+  'as',
+  'type',
+  'disabled',
+  'active',
+  'exact',
+  'activeClass',
+  'inactiveClass',
+  'to',
+  'href',
+  'raw',
+  'custom',
+  'class',
+  'target',
+  'rel',
+  'noRel',
+])));
 
 const ui = computed(() => uv({
   extend: theme,

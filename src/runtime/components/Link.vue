@@ -119,14 +119,13 @@ interface NuxtLinkDefaultSlotProps {
 </script>
 
 <script setup lang="ts">
-import { reactiveOmit } from '@vueuse/core';
 import { Slot, useForwardProps } from 'akar';
 import { defu } from 'defu';
 import { isEqual } from 'ohash/utils';
 import { hasProtocol } from 'ufo';
 import { computed, getCurrentInstance, mergeProps, onBeforeUnmount, onMounted } from 'vue';
 import { onNuxtReady, useAppConfig, useNuxtApp, useRoute } from '#imports';
-import { mergeClasses } from '../utils';
+import { mergeClasses, omit } from '../utils';
 import { isPartiallyEqual } from '../utils/link';
 import { cancelIdleCallback, observeIntersection, requestIdleCallback } from '../utils/prefetch';
 import { uv } from '../utils/uv';
@@ -150,7 +149,23 @@ const route = useRoute();
 const appConfig = useAppConfig() as Link['AppConfig'];
 const nuxtApp = useNuxtApp();
 
-const nuxtLinkProps = useForwardProps(reactiveOmit(props, 'as', 'type', 'disabled', 'active', 'exact', 'exactQuery', 'exactHash', 'activeClass', 'inactiveClass', 'to', 'href', 'raw', 'custom', 'locale', 'class'));
+const nuxtLinkProps = useForwardProps(computed(() => omit(props, [
+  'as',
+  'type',
+  'disabled',
+  'active',
+  'exact',
+  'exactQuery',
+  'exactHash',
+  'activeClass',
+  'inactiveClass',
+  'to',
+  'href',
+  'raw',
+  'custom',
+  'locale',
+  'class',
+])));
 
 const ui = computed(() => uv({
   extend: theme,

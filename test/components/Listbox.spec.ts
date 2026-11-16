@@ -352,6 +352,18 @@ describe('listbox', () => {
         ],
       });
     });
+
+    it('change event on uncontrolled deselect', async () => {
+      const wrapper = mount(Listbox, {
+        props: { items, valueKey: 'value', defaultValue: 'FR' },
+      });
+      await wrapper.findAll('[role="option"]')[0]!.trigger('click');
+
+      expect(wrapper.emitted('update:modelValue')).toEqual([
+        [undefined],
+      ]);
+      expect(wrapper.emitted('change')).toHaveLength(1);
+    });
   });
 
   describe('form integration', async () => {
