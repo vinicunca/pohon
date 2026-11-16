@@ -247,6 +247,7 @@ export default defineNuxtModule<ModuleOptions>({
     if (hasNuxtModule('@nuxtjs/i18n')) {
       addPluginTemplate({
         filename: 'ui-i18n.mjs',
+        dependsOn: [],
         getContents: () => {
           // Resolved by `@nuxtjs/i18n`, including layers
           const { locales } = (nuxt.options.runtimeConfig.public.i18n || {}) as { locales?: Array<I18nLocale> };

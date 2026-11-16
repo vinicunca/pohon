@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs';
-import { genImport, genObjectFromRawEntries } from 'knitwork';
+import { genDynamicImport, genImport, genObjectFromRawEntries, genString } from 'knitwork';
 import { join } from 'pathe';
 
 export type I18nLocale = string | { code: string; language?: string };
@@ -34,7 +34,7 @@ export function resolveLocaleKey(locale: I18nLocale, keys: Array<string>): strin
 }
 
 export function generateI18nPlugin(locales: Array<I18nLocale>, keys: Array<string>, runtimeDir: string): string {
-  const imports = new Set<string>();
+  const loaders = new Map<string, string>();
   const entries: Array<[string, string]> = [];
 
   for (const locale of locales) {
@@ -43,23 +43,48 @@ export function generateI18nPlugin(locales: Array<I18nLocale>, keys: Array<strin
       continue;
     }
 
-    imports.add(key);
+    // `en` is already in the entry through `useLocale`
+    if (key !== 'en') {
+      loaders.set(key, genDynamicImport(join(runtimeDir, 'locale', key)));
+    }
     entries.push([
       typeof locale === 'string'
         ? locale
         : locale.code,
-      key,
+      genString(key),
     ]);
   }
 
   return [
-    genImport('vue', ['computed', 'unref']),
+    genImport('vue', [
+      'computed',
+      'shallowReactive',
+      'unref',
+      'watch',
+    ]),
     genImport('#app/nuxt', ['defineNuxtPlugin']),
     genImport(join(runtimeDir, 'composables/useLocale'), ['localeContextInjectionKey']),
-    ...[...imports].map((key) => genImport(join(runtimeDir, 'locale', key), key)),
+    genImport(join(runtimeDir, 'locale/en'), 'en'),
     `const locales = ${genObjectFromRawEntries(entries)}`,
-    'export default defineNuxtPlugin((nuxtApp) => {',
-    '  nuxtApp.vueApp.provide(localeContextInjectionKey, computed(() => locales[unref(nuxtApp.$i18n?.locale)]))',
+    `const loaders = ${genObjectFromRawEntries([...loaders])}`,
+    'export default defineNuxtPlugin(async (nuxtApp) => {',
+    '  const loaded = shallowReactive({ en })',
+    '  const load = async (code) => {',
+    '    const key = locales[code]',
+    '    if (key && !loaded[key]) {',
+    '      loaded[key] = await loaders[key]().then(r => r.default).catch(() => undefined)',
+    '    }',
+    '  }',
+    '  // Load the next locale before `@nuxtjs/i18n` switches to it',
+    '  nuxtApp.hook(\'i18n:beforeLocaleSwitch\', ({ newLocale }) => load(newLocale))',
+    '  // A later `i18n:beforeLocaleSwitch` hook can still redirect to another locale',
+    '  nuxtApp.hook(\'i18n:localeSwitched\', ({ newLocale }) => load(newLocale))',
+    '  if (import.meta.client) {',
+    '    // A locale set without the hook, or changed by a later one',
+    '    nuxtApp.hook(\'app:created\', () => watch(() => unref(nuxtApp.$i18n?.locale), load, { immediate: true }))',
+    '  }',
+    '  nuxtApp.vueApp.provide(localeContextInjectionKey, computed(() => loaded[locales[unref(nuxtApp.$i18n?.locale)]]))',
+    '  await load(unref(nuxtApp.$i18n?.locale))',
     '})',
   ].join('\n');
 }
