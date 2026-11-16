@@ -60,13 +60,13 @@ export interface SwitchSlots {
 </script>
 
 <script setup lang="ts" generic="T = boolean">
-import { reactivePick } from '@vueuse/core';
 import { Label, Primitive, SwitchRoot, SwitchThumb } from 'akar';
-import { computed, useAttrs, useId } from 'vue';
+import { computed, useId } from 'vue';
 import { useAppConfig } from '#imports';
 import { useComponentProps } from '../composables/useComponentProps';
 import { useFormField } from '../composables/useFormField';
 import { useForwardProps } from '../composables/useForwardProps';
+import { getFormControlAttrs } from '../utils/attributes';
 import { uv } from '../utils/uv';
 import PIcon from './Icon.vue';
 
@@ -79,7 +79,14 @@ const props = useComponentProps<SwitchProps<T>>('switch', _props);
 
 const appConfig = useAppConfig() as Switch['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'required', 'value', 'defaultValue', 'modelValue', 'trueValue', 'falseValue'), emits);
+const rootProps = useForwardProps(props, [
+  'required',
+  'value',
+  'defaultValue',
+  'modelValue',
+  'trueValue',
+  'falseValue',
+], emits);
 
 const {
   id: _id,
@@ -98,13 +105,6 @@ const color = computed(() => formFieldColor.value ?? props.color);
 const highlight = computed(() => formFieldHighlight.value ?? props.highlight);
 const size = computed(() => formFieldSize.value ?? props.size);
 const disabled = computed(() => formFieldDisabled.value ?? props.disabled);
-
-const attrs = useAttrs();
-// Omit `data-state` to prevent conflicts with parent components (e.g. TooltipTrigger)
-const forwardedAttrs = computed(() => {
-  const { 'data-state': _, ...rest } = attrs;
-  return rest;
-});
 
 const ui = computed(() => uv({
   extend: theme,
@@ -130,11 +130,11 @@ function onUpdate(value: any) {
 </script>
 
 <template>
-  <Primitive :as="props.as" :data-slot="($attrs['data-slot'] as string | undefined) ?? 'root'" :class="ui.root({ class: [props.ui?.root, props.class] })">
+  <Primitive :as="props.as" v-bind="getFormControlAttrs($attrs, 'root')" :data-slot="($attrs['data-slot'] as string | undefined) ?? 'root'" :class="ui.root({ class: [props.ui?.root, props.class] })">
     <div data-slot="container" :class="ui.container({ class: props.ui?.container })">
       <SwitchRoot
         :id="id"
-        v-bind="{ ...rootProps, ...forwardedAttrs, ...ariaAttrs }"
+        v-bind="{ ...rootProps, ...getFormControlAttrs($attrs, 'base'), ...ariaAttrs }"
         :name="name"
         :disabled="disabled || props.loading"
         data-slot="base"

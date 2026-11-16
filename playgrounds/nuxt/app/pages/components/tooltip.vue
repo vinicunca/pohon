@@ -58,5 +58,13 @@
         block
       />
     </PTooltip>
+
+    <PTooltip text="Read the terms before continuing.">
+      <PCheckbox label="Accept terms" />
+    </PTooltip>
+
+    <PTooltip text="Receive occasional product updates.">
+      <PSwitch label="Email notifications" />
+    </PTooltip>
   </div>
 </template>

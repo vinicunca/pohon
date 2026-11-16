@@ -1,8 +1,11 @@
+import type { Component } from 'vue';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { TooltipProvider } from 'akar';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { defineComponent } from 'vue';
+import { defineComponent, h } from 'vue';
+import Checkbox from '../../src/runtime/components/Checkbox.vue';
+import Switch from '../../src/runtime/components/Switch.vue';
 import Tooltip from '../../src/runtime/components/Tooltip.vue';
 import { renderEach } from '../component-render';
 
@@ -136,6 +139,24 @@ describe('tooltip', () => {
     });
 
     await expect.poll(() => wrapper.find('[role="tooltip"]').text()).toBe('Tooltip Ctrl K');
+  });
+
+  it.each([
+    ['Checkbox', Checkbox],
+    ['Switch', Switch],
+  ])('opens when hovering the %s label', async (_, component) => {
+    const wrapper = await mountSuspended(defineComponent({
+      setup: () => () => h(TooltipProvider, { delayDuration: 0 }, {
+        default: () => h(Tooltip, { text: 'Help', portal: false }, {
+          default: () => h(component as Component, { label: 'Accept terms' }),
+        }),
+      }),
+    }), { attachTo: document.body });
+
+    await wrapper.find('[data-slot="label"]').trigger('pointermove', { pointerType: 'mouse' });
+
+    await vi.waitFor(() => expect(wrapper.find('[role="tooltip"]').exists()).toBe(true));
+    wrapper.unmount();
   });
 
   it('passes accessibility tests', async () => {

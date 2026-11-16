@@ -1,7 +1,11 @@
+import type { Component } from 'vue';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+import { h } from 'vue';
+import Checkbox from '../../src/runtime/components/Checkbox.vue';
 import Popover from '../../src/runtime/components/Popover.vue';
+import Switch from '../../src/runtime/components/Switch.vue';
 import { renderEach } from '../component-render';
 
 const reference = {
@@ -122,6 +126,25 @@ describe('popover', () => {
     expect(wrapper.text()).toContain('Trigger');
     await expect.poll(() => wrapper.find('[data-slot="content"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('Anchored content');
+  });
+
+  it.each([
+    ['Checkbox', Checkbox],
+    ['Switch', Switch],
+  ])('opens in hover mode when entering the %s label', async (_, component) => {
+    const wrapper = await mountSuspended(Popover, {
+      props: { mode: 'hover', openDelay: 0, portal: false },
+      slots: {
+        default: () => h(component as Component, { label: 'Accept terms' }),
+        content: () => h('p', 'Help'),
+      },
+      attachTo: document.body,
+    });
+
+    wrapper.find('[data-slot="root"]').element.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+
+    await vi.waitFor(() => expect(wrapper.find('[data-slot="content"]').exists()).toBe(true));
+    wrapper.unmount();
   });
 
   it('passes accessibility tests', async () => {

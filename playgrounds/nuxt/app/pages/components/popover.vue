@@ -120,6 +120,28 @@ function send() {
     </div>
 
     <div class="mt-24">
+      <div class="mb-4 flex flex-col gap-2">
+        <PPopover mode="hover">
+          <PCheckbox label="Accept terms" />
+
+          <template #content>
+            <p class="p-4">
+              Read the terms before continuing.
+            </p>
+          </template>
+        </PPopover>
+
+        <PPopover mode="hover">
+          <PSwitch label="Email notifications" />
+
+          <template #content>
+            <p class="p-4">
+              Receive occasional product updates.
+            </p>
+          </template>
+        </PPopover>
+      </div>
+
       <PPopover
         mode="hover"
         arrow
