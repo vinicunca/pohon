@@ -70,12 +70,13 @@ export interface PageCardSlots {
 </script>
 
 <script setup lang="ts">
-import { pausableFilter, useMouseInElement } from '@vueuse/core';
+import { useMouseInElement } from '@vueuse/core';
 import { Primitive } from 'akar';
-import { computed, ref, watch } from 'vue';
+import { computed, effectScope, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useAppConfig } from '#imports';
 import { useComponentProps } from '../composables/useComponentProps';
 import { getSlotChildrenText, resolveAs } from '../utils';
+import { cancelIdleCallback, requestIdleCallback } from '../utils/prefetch';
 import { uv } from '../utils/uv';
 import PIcon from './Icon.vue';
 import PLink from './Link.vue';
@@ -93,22 +94,40 @@ const slots = defineSlots<PageCardSlots>();
 const props = useComponentProps('pageCard', _props);
 
 const cardRef = ref<HTMLElement>();
-const motionControl = pausableFilter();
 
 const appConfig = useAppConfig() as PageCard['AppConfig'];
-const { elementX, elementY } = useMouseInElement(cardRef, {
-  eventFilter: motionControl.eventFilter,
+
+const idle = ref(false);
+let idleId: ReturnType<typeof requestIdleCallback>;
+
+onMounted(() => {
+  idleId = requestIdleCallback(() => {
+    idle.value = true;
+  });
 });
 
-const spotlight = computed(() => props.spotlight && (elementX.value !== 0 || elementY.value !== 0));
+onBeforeUnmount(() => {
+  cancelIdleCallback(idleId);
+});
 
-watch(() => props.spotlight, (value) => {
-  if (value) {
-    motionControl.resume();
-  } else {
-    motionControl.pause();
+const mouse = shallowRef<ReturnType<typeof useMouseInElement>>();
+
+watch(() => props.spotlight && idle.value, (enabled, _, onCleanup) => {
+  if (!enabled) {
+    return;
   }
-}, { immediate: true });
+  const scope = effectScope(true);
+  mouse.value = scope.run(() => useMouseInElement(cardRef));
+  onCleanup(() => {
+    scope.stop();
+    mouse.value = undefined;
+  });
+});
+
+const elementX = computed(() => mouse.value?.elementX.value ?? 0);
+const elementY = computed(() => mouse.value?.elementY.value ?? 0);
+
+const spotlight = computed(() => props.spotlight && (elementX.value !== 0 || elementY.value !== 0));
 
 const as = computed(() => resolveAs(props.as, { root: 'div', title: 'div' }));
 
