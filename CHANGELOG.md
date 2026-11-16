@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.1](https://github.com/vinicunca/pohon/compare/v2.8.0...v2.8.1) (2026-11-16)
+
+### Bug Fixes
+
+* disable auto import for testing ([a2942e3](https://github.com/vinicunca/pohon/commit/a2942e3ccbf454dcf4a68e320789e9a48bc708f8))
+* snapshot switch ([518320f](https://github.com/vinicunca/pohon/commit/518320faccbf9297cf03bb0bdaf7eebdd1530a31))
+
 ## [2.8.0](https://github.com/vinicunca/pohon/compare/v2.7.1...v2.8.0) (2026-11-16)
 
 ### Features
