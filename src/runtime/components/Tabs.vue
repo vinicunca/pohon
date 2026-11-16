@@ -97,7 +97,6 @@ export type TabsSlots<T extends TabsItem = TabsItem> = {
 </script>
 
 <script setup lang="ts" generic="T extends TabsItem">
-import { reactivePick } from '@vueuse/core';
 import { TabsContent, TabsIndicator, TabsList, TabsRoot, TabsTrigger } from 'akar';
 import { computed, ref } from 'vue';
 import { useAppConfig } from '#imports';
@@ -127,7 +126,7 @@ const props = useComponentProps<TabsProps<T>>('tabs', _props);
 
 const appConfig = useAppConfig() as Tabs['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'unmountOnHide'), emits);
+const rootProps = useForwardProps(props, ['as', 'unmountOnHide'], emits);
 
 const ui = computed(() => uv({
   extend: theme,

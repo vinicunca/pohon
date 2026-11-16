@@ -69,7 +69,6 @@ export interface InputTagsSlots<T extends InputTagItem = InputTagItem> {
 </script>
 
 <script setup lang="ts" generic="T extends InputTagItem">
-import { reactivePick } from '@vueuse/core';
 import { TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText, TagsInputRoot } from 'akar';
 import { computed, onMounted, onScopeDispose, toRaw, toRef, useTemplateRef } from 'vue';
 import { useAppConfig } from '#imports';
@@ -95,7 +94,18 @@ const props = useComponentProps<InputTagsProps<T>>('inputTags', _props);
 
 const appConfig = useAppConfig() as InputTags['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'addOnPaste', 'addOnTab', 'addOnBlur', 'duplicate', 'delimiter', 'max', 'convertValue', 'displayValue', 'required'), emits);
+const rootProps = useForwardProps(props, [
+  'as',
+  'addOnPaste',
+  'addOnTab',
+  'addOnBlur',
+  'duplicate',
+  'delimiter',
+  'max',
+  'convertValue',
+  'displayValue',
+  'required',
+], emits);
 
 const {
   emitFormBlur,

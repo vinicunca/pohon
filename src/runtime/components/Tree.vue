@@ -142,7 +142,7 @@ export type TreeSlots<
 </script>
 
 <script setup lang="ts" generic="T extends TreeItem[], M extends boolean = false">
-import { createReusableTemplate, reactivePick } from '@vueuse/core';
+import { createReusableTemplate } from '@vueuse/core';
 import { TreeItem as AkarTreeItem, TreeRoot, TreeVirtualizer } from 'akar';
 import { defu } from 'defu';
 import { computed, toRef, useTemplateRef } from 'vue';
@@ -171,7 +171,15 @@ const props = useComponentProps<TreeProps<T, M>>('tree', _props);
 
 const appConfig = useAppConfig() as Tree['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'items', 'multiple', 'expanded', 'disabled', 'propagateSelect', 'bubbleSelect', 'loop'), emits);
+const rootProps = useForwardProps(props, [
+  'items',
+  'multiple',
+  'expanded',
+  'disabled',
+  'propagateSelect',
+  'bubbleSelect',
+  'loop',
+], emits);
 
 const as = computed(() => resolveAs(props.as, { root: 'ul', link: 'button' }));
 

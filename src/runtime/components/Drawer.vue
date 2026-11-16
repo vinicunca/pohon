@@ -92,7 +92,6 @@ export interface DrawerSlots {
 </script>
 
 <script setup lang="ts">
-import { reactivePick } from '@vueuse/core';
 import { DrawerClose, DrawerContent, DrawerDescription, DrawerHandle, DrawerOverlay, DrawerPortal, DrawerRoot, DrawerTitle, DrawerTrigger, VisuallyHidden } from 'akar';
 import { computed, toRef } from 'vue';
 import { useAppConfig } from '#imports';
@@ -125,7 +124,15 @@ const props = useComponentProps('drawer', _props);
 const { t } = useLocale();
 const appConfig = useAppConfig() as Drawer['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'modal', 'open', 'defaultOpen', 'snapPoints', 'snapPoint', 'defaultSnapPoint', 'snapToSequentialPoints'));
+const rootProps = useForwardProps(props, [
+  'modal',
+  'open',
+  'defaultOpen',
+  'snapPoints',
+  'snapPoint',
+  'defaultSnapPoint',
+  'snapToSequentialPoints',
+]);
 const swipeDirection = computed(() => ({
   top: 'up',
   bottom: 'down',

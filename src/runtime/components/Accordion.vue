@@ -77,7 +77,6 @@ export type AccordionSlots<T extends AccordionItem = AccordionItem> = {
 </script>
 
 <script setup lang="ts" generic="T extends AccordionItem">
-import { reactivePick } from '@vueuse/core';
 import { AccordionContent, AccordionHeader, AccordionRoot, AccordionTrigger, AccordionItem as AkarAccordionItem } from 'akar';
 import { computed } from 'vue';
 import { useAppConfig } from '#imports';
@@ -104,7 +103,14 @@ const props = useComponentProps<AccordionProps<T>>('accordion', _props);
 
 const appConfig = useAppConfig() as Accordion['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'collapsible', 'defaultValue', 'disabled', 'modelValue', 'unmountOnHide'), emits);
+const rootProps = useForwardProps(props, [
+  'as',
+  'collapsible',
+  'defaultValue',
+  'disabled',
+  'modelValue',
+  'unmountOnHide',
+], emits);
 
 const ui = computed(() => uv({
   extend: theme,

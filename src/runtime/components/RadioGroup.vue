@@ -97,7 +97,6 @@ export interface RadioGroupSlots<T extends Array<RadioGroupItem> = Array<RadioGr
 </script>
 
 <script setup lang="ts" generic="T extends RadioGroupItem[], VK extends GetItemKeys<T> = 'value'">
-import { reactivePick } from '@vueuse/core';
 import {
   RadioGroupItem as AkarRadioGroupItem,
   Label,
@@ -126,7 +125,7 @@ const props = useComponentProps<RadioGroupProps<T, VK>>('radioGroup', _props);
 
 const appConfig = useAppConfig() as RadioGroup['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'loop', 'required'), emits);
+const rootProps = useForwardProps(props, ['as', 'loop', 'required'], emits);
 
 const {
   emitFormChange,

@@ -237,7 +237,7 @@ export interface InputMenuSlots<
 </script>
 
 <script setup lang="ts" generic="T extends ArrayOrNested<InputMenuItem>, VK extends GetItemKeys<T> | undefined = undefined, M extends boolean = false, Mod extends Omit<ModelModifiers, 'lazy'> = Omit<ModelModifiers, 'lazy'>, C extends boolean | object = false">
-import { createReusableTemplate, reactiveOmit, reactivePick } from '@vueuse/core';
+import { createReusableTemplate } from '@vueuse/core';
 import { AutocompleteAnchor, AutocompleteArrow, AutocompleteCancel, AutocompleteContent, AutocompleteEmpty, AutocompleteGroup, AutocompleteInput, AutocompleteItem, AutocompleteItemIndicator, AutocompleteLabel, AutocompletePortal, AutocompleteRoot, AutocompleteSeparator, AutocompleteTrigger, AutocompleteVirtualizer, ComboboxAnchor, ComboboxArrow, ComboboxCancel, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxItemIndicator, ComboboxLabel, ComboboxPortal, ComboboxRoot, ComboboxSeparator, ComboboxTrigger, ComboboxVirtualizer, TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText, TagsInputRoot } from 'akar';
 import { defu } from 'defu';
 import { isEqual } from 'ohash/utils';
@@ -321,9 +321,39 @@ const isAutocomplete = computed(() => props.mode === 'autocomplete');
 // `multiple` doesn't apply in autocomplete mode.
 const isMultiple = computed(() => !!props.multiple && !isAutocomplete.value);
 
-const rootPropsPick = reactivePick(props, 'as', 'modelValue', 'defaultValue', 'open', 'defaultOpen', 'required', 'multiple', 'resetSearchTermOnBlur', 'resetSearchTermOnSelect', 'resetModelValueOnClear', 'highlightOnHover', 'loop', 'openOnClick', 'openOnFocus', 'by');
-const rootPropsOmitted = reactiveOmit(rootPropsPick, 'multiple', 'resetSearchTermOnSelect', 'resetModelValueOnClear', 'by');
-const rootProps = useForwardProps(computed(() => isAutocomplete.value ? rootPropsOmitted : rootPropsPick), emits);
+const comboboxRootProps = useForwardProps(props, [
+  'as',
+  'modelValue',
+  'defaultValue',
+  'open',
+  'defaultOpen',
+  'required',
+  'multiple',
+  'resetSearchTermOnBlur',
+  'resetSearchTermOnSelect',
+  'resetModelValueOnClear',
+  'highlightOnHover',
+  'loop',
+  'openOnClick',
+  'openOnFocus',
+  'by',
+], emits);
+const autocompleteRootProps = useForwardProps(props, [
+  'as',
+  'modelValue',
+  'defaultValue',
+  'open',
+  'defaultOpen',
+  'required',
+  'resetSearchTermOnBlur',
+  'highlightOnHover',
+  'loop',
+  'openOnClick',
+  'openOnFocus',
+], emits);
+const rootProps = computed(() => isAutocomplete.value
+  ? autocompleteRootProps.value
+  : comboboxRootProps.value);
 const Component = computed(() => isAutocomplete.value ? Autocomplete : Combobox);
 
 const attrs = useAttrs();
@@ -546,10 +576,17 @@ function onUpdate(value: any) {
   }
 }
 
-function onInputUpdate(value: string) {
-  if (!isAutocomplete.value) {
-    searchTerm.value = value;
+function onInputUpdate(value: string, open: boolean, modelValue: unknown) {
+  if (isAutocomplete.value) {
+    return;
   }
+
+  // While closed, akar resets the input to the label of the selected item, which isn't a search.
+  if (!open && value && value === displayValue(modelValue as GetItemValue<T, VK, ExcludeItem>)) {
+    return;
+  }
+
+  searchTerm.value = value;
 }
 
 function onBlur(event: FocusEvent) {
@@ -817,7 +854,7 @@ defineExpose({
         @blur="onBlur"
         @focus="onFocus"
         @change.stop
-        @update:model-value="onInputUpdate"
+        @update:model-value="onInputUpdate($event, open, modelValue)"
       />
 
       <slot :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :open="open" :ui="ui" />

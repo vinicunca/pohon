@@ -85,7 +85,6 @@ export interface CheckboxGroupSlots<T extends Array<CheckboxGroupItem> = Array<C
 </script>
 
 <script setup lang="ts" generic="T extends CheckboxGroupItem[], VK extends GetItemKeys<T> = 'value'">
-import { reactivePick } from '@vueuse/core';
 import { CheckboxGroupRoot } from 'akar';
 import { computed, useId } from 'vue';
 import { useAppConfig } from '#imports';
@@ -112,8 +111,16 @@ const props = useComponentProps<CheckboxGroupProps<T, VK>>('checkboxGroup', _pro
 
 const appConfig = useAppConfig() as CheckboxGroup['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'modelValue', 'defaultValue', 'orientation', 'loop', 'max', 'required'), emits);
-const checkboxProps = useForwardProps(reactivePick(props, 'variant', 'indicator'));
+const rootProps = useForwardProps(props, [
+  'as',
+  'modelValue',
+  'defaultValue',
+  'orientation',
+  'loop',
+  'max',
+  'required',
+], emits);
+const checkboxProps = useForwardProps(props, ['variant', 'indicator']);
 const getProxySlots = () => omit(slots, ['legend']);
 
 const {

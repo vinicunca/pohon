@@ -235,7 +235,7 @@ export type CommandPaletteSlots<T extends CommandPaletteItem = CommandPaletteIte
 </script>
 
 <script setup lang="ts" generic="G extends CommandPaletteGroup<T>, T extends CommandPaletteItem">
-import { createReusableTemplate, reactivePick, refDebounced, refThrottled } from '@vueuse/core';
+import { createReusableTemplate, refDebounced, refThrottled } from '@vueuse/core';
 import { useFuse } from '@vueuse/integrations/useFuse';
 import { ListboxContent, ListboxFilter, ListboxGroup, ListboxGroupLabel, ListboxItem, ListboxItemIndicator, ListboxRoot, ListboxVirtualizer } from 'akar';
 import { defu } from 'defu';
@@ -285,7 +285,16 @@ const searchTerm = defineModel<string>('searchTerm', { default: '' });
 const { t } = useLocale();
 const appConfig = useAppConfig() as CommandPalette['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'disabled', 'multiple', 'modelValue', 'defaultValue', 'highlightOnHover', 'loop', 'by'), emits);
+const rootProps = useForwardProps(props, [
+  'as',
+  'disabled',
+  'multiple',
+  'modelValue',
+  'defaultValue',
+  'highlightOnHover',
+  'loop',
+  'by',
+], emits);
 const virtualizerProps = toRef(() => {
   if (!props.virtualize) {
     return false;

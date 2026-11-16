@@ -44,7 +44,6 @@ export interface SliderEmits {
 </script>
 
 <script setup lang="ts" generic="T extends number | number[]">
-import { reactivePick } from '@vueuse/core';
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'akar';
 import { computed, useAttrs } from 'vue';
 import { useAppConfig } from '#imports';
@@ -72,7 +71,15 @@ const { t } = useLocale();
 
 const appConfig = useAppConfig() as Slider['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'orientation', 'min', 'max', 'step', 'minStepsBetweenThumbs', 'inverted'));
+const rootProps = useForwardProps(props, [
+  'as',
+  'orientation',
+  'min',
+  'max',
+  'step',
+  'minStepsBetweenThumbs',
+  'inverted',
+]);
 
 const { id, emitFormChange, emitFormInput, size: formFieldSize, color: formFieldColor, name, disabled: formFieldDisabled, ariaAttrs } = useFormField<SliderProps>(_props);
 

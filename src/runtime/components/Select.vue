@@ -153,7 +153,6 @@ export interface SelectSlots<
 </script>
 
 <script setup lang="ts" generic="T extends ArrayOrNested<SelectItem>, VK extends GetItemKeys<T> = 'value', M extends boolean = false, Mod extends Omit<ModelModifiers, 'lazy'> = Omit<ModelModifiers, 'lazy'>">
-import { reactivePick } from '@vueuse/core';
 import {
   SelectItem as AkarSelectItem,
   SelectValue as AkarSelectValue,
@@ -200,7 +199,15 @@ const props = useComponentProps<SelectProps<T, VK, M, Mod>>('select', _props);
 
 const appConfig = useAppConfig() as Select['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'open', 'defaultOpen', 'disabled', 'autocomplete', 'required', 'multiple', 'nullableValue'), emits);
+const rootProps = useForwardProps(props, [
+  'open',
+  'defaultOpen',
+  'disabled',
+  'autocomplete',
+  'required',
+  'multiple',
+  'nullableValue',
+], emits);
 const portalProps = usePortal(toRef(() => props.portal));
 const position = computed(() => props.content?.position ?? appConfig.ui?.select?.defaultVariants?.position ?? theme.defaultVariants?.position);
 const contentProps = toRef(() => defu(props.content, {

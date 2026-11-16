@@ -117,7 +117,6 @@ export interface CarouselEmits {
 </script>
 
 <script setup lang="ts" generic="T extends CarouselItem">
-import { reactivePick } from '@vueuse/core';
 import { Primitive } from 'akar';
 import useEmblaCarousel from 'embla-carousel-vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -167,7 +166,24 @@ const props = useComponentProps<CarouselProps<T>>('carousel', _props);
 const { dir, t } = useLocale();
 const appConfig = useAppConfig() as Carousel['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'active', 'align', 'breakpoints', 'containScroll', 'dragFree', 'dragThreshold', 'duration', 'inViewThreshold', 'loop', 'skipSnaps', 'slidesToScroll', 'startIndex', 'watchDrag', 'watchResize', 'watchSlides', 'watchFocus'));
+const rootProps = useForwardProps(props, [
+  'active',
+  'align',
+  'breakpoints',
+  'containScroll',
+  'dragFree',
+  'dragThreshold',
+  'duration',
+  'inViewThreshold',
+  'loop',
+  'skipSnaps',
+  'slidesToScroll',
+  'startIndex',
+  'watchDrag',
+  'watchResize',
+  'watchSlides',
+  'watchFocus',
+]);
 
 const prevIcon = computed(() => props.prevIcon || (dir.value === 'rtl'
   ? appConfig.ui.icons.arrowRight

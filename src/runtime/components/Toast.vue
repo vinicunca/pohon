@@ -89,7 +89,6 @@ export interface ToastSlots {
 </script>
 
 <script setup lang="ts">
-import { reactivePick } from '@vueuse/core';
 import { ToastAction, ToastClose, ToastDescription, ToastRoot, ToastTitle } from 'akar';
 import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import { useAppConfig } from '#imports';
@@ -118,7 +117,13 @@ const props = useComponentProps('toast', _props);
 const { t } = useLocale();
 const appConfig = useAppConfig() as Toast['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'defaultOpen', 'open', 'duration', 'type'), emits);
+const rootProps = useForwardProps(props, [
+  'as',
+  'defaultOpen',
+  'open',
+  'duration',
+  'type',
+], emits);
 
 const ui = computed(() => uv({
   extend: theme,

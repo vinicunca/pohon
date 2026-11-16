@@ -103,7 +103,7 @@ export interface ChatPromptSlots extends TextareaSlots {
 </script>
 
 <script setup lang="ts">
-import { reactivePick, useElementSize } from '@vueuse/core';
+import { useElementSize } from '@vueuse/core';
 import { Primitive } from 'akar';
 import { computed, ref, toRaw, toRef, useId, useTemplateRef } from 'vue';
 import { useAppConfig } from '#imports';
@@ -142,7 +142,18 @@ const queue = defineModel<Array<ChatPromptQueueItem>>('queue');
 const { t } = useLocale();
 const appConfig = useAppConfig() as ChatPrompt['AppConfig'];
 
-const textareaProps = useForwardProps(reactivePick(props, 'rows', 'autofocus', 'autofocusDelay', 'autoresize', 'autoresizeDelay', 'maxrows', 'icon', 'avatar', 'loading', 'loadingIcon'));
+const textareaProps = useForwardProps(props, [
+  'rows',
+  'autofocus',
+  'autofocusDelay',
+  'autoresize',
+  'autoresizeDelay',
+  'maxrows',
+  'icon',
+  'avatar',
+  'loading',
+  'loadingIcon',
+]);
 
 function getProxySlots() {
   return omit(slots, [

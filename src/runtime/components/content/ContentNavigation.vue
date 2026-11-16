@@ -94,7 +94,7 @@ export interface ContentNavigationSlots<T extends ContentNavigationLink = Conten
 </script>
 
 <script setup lang="ts" generic="T extends ContentNavigationLink">
-import { createReusableTemplate, reactivePick } from '@vueuse/core';
+import { createReusableTemplate } from '@vueuse/core';
 import { AccordionContent, AccordionItem, AccordionRoot, AccordionTrigger, Primitive } from 'akar';
 import { computed } from 'vue';
 import { useAppConfig, useRoute } from '#imports';
@@ -128,7 +128,7 @@ const slots = defineSlots<ContentNavigationSlots<T>>();
 
 const props = useComponentProps<ContentNavigationProps<T>>('contentNavigation', _props);
 
-const rootProps = useForwardProps(reactivePick(props, 'collapsible', 'type', 'unmountOnHide'), emits);
+const rootProps = useForwardProps(props, ['collapsible', 'type', 'unmountOnHide'], emits);
 
 const route = useRoute();
 const appConfig = useAppConfig() as ContentNavigation['AppConfig'];

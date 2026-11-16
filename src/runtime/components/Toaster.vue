@@ -47,7 +47,6 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { reactivePick } from '@vueuse/core';
 import { ToastPortal, ToastProvider, ToastViewport } from 'akar';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, toRef } from 'vue';
 import { useAppConfig } from '#imports';
@@ -99,7 +98,7 @@ const appConfig = useAppConfig() as Toaster['AppConfig'];
 
 provide(toastMaxInjectionKey, toRef(() => props.max));
 
-const providerProps = useForwardProps(reactivePick(props, 'duration', 'swipeThreshold', 'disableSwipe'));
+const providerProps = useForwardProps(props, ['duration', 'swipeThreshold', 'disableSwipe']);
 const portalProps = usePortal(toRef(() => props.portal));
 
 const swipeDirection = computed(() => {

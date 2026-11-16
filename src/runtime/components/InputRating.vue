@@ -60,7 +60,6 @@ export interface InputRatingSlots {
 </script>
 
 <script setup lang="ts">
-import { reactivePick } from '@vueuse/core';
 import { RatingItem, RatingItemIndicator, RatingRoot } from 'akar';
 import { computed } from 'vue';
 import { useAppConfig } from '#imports';
@@ -90,7 +89,16 @@ const { t } = useLocale();
 
 const appConfig = useAppConfig() as InputRating['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'length', 'step', 'hoverable', 'clearable', 'required', 'modelValue', 'defaultValue'), emits);
+const rootProps = useForwardProps(props, [
+  'as',
+  'length',
+  'step',
+  'hoverable',
+  'clearable',
+  'required',
+  'modelValue',
+  'defaultValue',
+], emits);
 
 const {
   id,

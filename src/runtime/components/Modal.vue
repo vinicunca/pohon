@@ -84,7 +84,7 @@ export interface ModalSlots {
 </script>
 
 <script setup lang="ts">
-import { createReusableTemplate, reactivePick } from '@vueuse/core';
+import { createReusableTemplate } from '@vueuse/core';
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger, VisuallyHidden } from 'akar';
 import { computed, toRef } from 'vue';
 import { useAppConfig } from '#imports';
@@ -113,7 +113,12 @@ const props = useComponentProps('modal', _props);
 const { t } = useLocale();
 const appConfig = useAppConfig() as Modal['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'open', 'defaultOpen', 'modal', 'unmountOnHide'), emits);
+const rootProps = useForwardProps(props, [
+  'open',
+  'defaultOpen',
+  'modal',
+  'unmountOnHide',
+], emits);
 const portalProps = usePortal(toRef(() => props.portal));
 const contentProps = toRef(() => props.content);
 const contentEvents = computed(() => {

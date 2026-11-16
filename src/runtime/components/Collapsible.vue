@@ -26,7 +26,6 @@ export interface CollapsibleSlots {
 </script>
 
 <script setup lang="ts">
-import { reactivePick } from '@vueuse/core';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'akar';
 import { computed } from 'vue';
 import { useAppConfig } from '#imports';
@@ -47,7 +46,13 @@ const props = useComponentProps('collapsible', _props);
 
 const appConfig = useAppConfig() as Collapsible['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'defaultOpen', 'open', 'disabled', 'unmountOnHide'), emits);
+const rootProps = useForwardProps(props, [
+  'as',
+  'defaultOpen',
+  'open',
+  'disabled',
+  'unmountOnHide',
+], emits);
 
 const ui = computed(() => uv({
   extend: theme,

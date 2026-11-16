@@ -51,7 +51,6 @@ export interface TooltipSlots {
 </script>
 
 <script setup lang="ts">
-import { reactivePick } from '@vueuse/core';
 import { injectTooltipProviderContext, TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'akar';
 import { defu } from 'defu';
 import { computed, toRef } from 'vue';
@@ -79,7 +78,14 @@ const appConfig = useAppConfig() as Tooltip['AppConfig'];
 
 const providerContext = injectTooltipProviderContext();
 
-const rootProps = useForwardProps(reactivePick(props, 'defaultOpen', 'open', 'delayDuration', 'disableHoverableContent', 'disableClosingTrigger', 'ignoreNonKeyboardFocus'), emits);
+const rootProps = useForwardProps(props, [
+  'defaultOpen',
+  'open',
+  'delayDuration',
+  'disableHoverableContent',
+  'disableClosingTrigger',
+  'ignoreNonKeyboardFocus',
+], emits);
 const portalProps = usePortal(toRef(() => props.portal));
 const contentProps = toRef(() => defu(props.content, providerContext.content.value, { side: 'bottom', sideOffset: 8, collisionPadding: 8 }) as TooltipContentProps);
 const arrowProps = toRef(() => defu(props.arrow, { rounded: true }) as TooltipArrowProps);

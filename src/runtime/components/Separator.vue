@@ -56,7 +56,7 @@ export interface SeparatorSlots {
 </script>
 
 <script setup lang="ts">
-import { createReusableTemplate, reactivePick } from '@vueuse/core';
+import { createReusableTemplate } from '@vueuse/core';
 import { Separator as AkarSeparator } from 'akar';
 import { computed } from 'vue';
 import { useAppConfig } from '#imports';
@@ -81,7 +81,7 @@ const props = useComponentProps('separator', _props);
 
 const appConfig = useAppConfig() as Separator['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'decorative', 'orientation'));
+const rootProps = useForwardProps(props, ['as', 'decorative', 'orientation']);
 
 const [DefineContainer, ReuseContainer] = createReusableTemplate();
 

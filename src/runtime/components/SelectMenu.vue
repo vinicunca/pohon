@@ -233,7 +233,7 @@ export interface SelectMenuSlots<
 </script>
 
 <script setup lang="ts" generic="T extends ArrayOrNested<SelectMenuItem>, VK extends GetItemKeys<T> | undefined = undefined, M extends boolean = false, Mod extends Omit<ModelModifiers, 'lazy'> = Omit<ModelModifiers, 'lazy'>, C extends boolean | object = false">
-import { createReusableTemplate, reactivePick } from '@vueuse/core';
+import { createReusableTemplate } from '@vueuse/core';
 import {
   ComboboxAnchor,
   ComboboxArrow,
@@ -298,7 +298,20 @@ const searchTerm = defineModel<string>('searchTerm', { default: '' });
 const { t } = useLocale();
 const appConfig = useAppConfig() as SelectMenu['AppConfig'];
 const { filterGroups } = useFilter();
-const rootProps = useForwardProps(reactivePick(props, 'modelValue', 'defaultValue', 'open', 'defaultOpen', 'required', 'multiple', 'resetSearchTermOnBlur', 'resetSearchTermOnSelect', 'resetModelValueOnClear', 'highlightOnHover', 'loop', 'by'), emits);
+const rootProps = useForwardProps(props, [
+  'modelValue',
+  'defaultValue',
+  'open',
+  'defaultOpen',
+  'required',
+  'multiple',
+  'resetSearchTermOnBlur',
+  'resetSearchTermOnSelect',
+  'resetModelValueOnClear',
+  'highlightOnHover',
+  'loop',
+  'by',
+], emits);
 const portalProps = usePortal(toRef(() => props.portal));
 const contentProps = toRef(() => defu(props.content, {
   side: 'bottom',
@@ -499,10 +512,6 @@ function onUpdate(value: any) {
   emits('change', event);
   emitFormChange();
   emitFormInput();
-
-  if (props.resetSearchTermOnSelect) {
-    searchTerm.value = '';
-  }
 }
 
 const isOpen = ref(false);
@@ -557,16 +566,19 @@ function onCreate(e: Event) {
 }
 
 function onSelect(e: Event, item: SelectMenuItem) {
-  if (!isSelectItem(item)) {
-    return;
+  if (isSelectItem(item)) {
+    if (item.disabled) {
+      e.preventDefault();
+      return;
+    }
+
+    item.onSelect?.(e);
   }
 
-  if (item.disabled) {
-    e.preventDefault();
-    return;
+  // Reset on select rather than on update, since selecting the current item updates nothing.
+  if (!e.defaultPrevented && props.resetSearchTermOnSelect) {
+    searchTerm.value = '';
   }
-
-  item.onSelect?.(e);
 }
 
 function isSelectItem(item: SelectMenuItem): item is Exclude<SelectMenuItem, SelectMenuValue> {
@@ -583,6 +595,10 @@ function isModelValueEmpty(modelValue: ApplyModifiers<GetModelValue<T, VK, M, Ex
 function onClear() {
   if (disabled.value) {
     return;
+  }
+
+  if (props.resetSearchTermOnSelect) {
+    searchTerm.value = '';
   }
 
   emits('clear');

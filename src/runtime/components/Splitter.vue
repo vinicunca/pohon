@@ -73,7 +73,6 @@ export type SplitterSlots<T extends SplitterItem = SplitterItem> = {
 </script>
 
 <script setup lang="ts" generic="T extends SplitterItem">
-import { reactivePick } from '@vueuse/core';
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'akar';
 import { computed, onBeforeUpdate, ref } from 'vue';
 import { useAppConfig } from '#imports';
@@ -94,7 +93,13 @@ const props = useComponentProps<SplitterProps<T>>('splitter', _props);
 
 const appConfig = useAppConfig() as Splitter['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'id', 'autoSaveId', 'keyboardResizeBy', 'storage'));
+const rootProps = useForwardProps(props, [
+  'as',
+  'id',
+  'autoSaveId',
+  'keyboardResizeBy',
+  'storage',
+]);
 
 const ui = computed(() => uv({
   extend: theme,

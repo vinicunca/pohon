@@ -160,7 +160,7 @@ export type ListboxSlots<T extends ArrayOrNested<ListboxItem> = ArrayOrNested<Li
 </script>
 
 <script setup lang="ts" generic="T extends ArrayOrNested<ListboxItem>, VK extends GetItemKeys<T> | undefined = undefined, M extends boolean = false, Mod extends Omit<ModelModifiers, 'lazy'> = Omit<ModelModifiers, 'lazy'>">
-import { createReusableTemplate, reactivePick } from '@vueuse/core';
+import { createReusableTemplate } from '@vueuse/core';
 import {
   ListboxItem as AkarListboxItem,
   ListboxContent,
@@ -211,7 +211,18 @@ const { filterGroups } = useFilter();
 const labelAttrs = ['aria-label', 'aria-labelledby'];
 const fieldAttrs = ['aria-describedby', 'aria-invalid'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'modelValue', 'defaultValue', 'multiple', 'selectionBehavior', 'highlightOnHover', 'loop', 'by', 'orientation', 'required'), emits);
+const rootProps = useForwardProps(props, [
+  'as',
+  'modelValue',
+  'defaultValue',
+  'multiple',
+  'selectionBehavior',
+  'highlightOnHover',
+  'loop',
+  'by',
+  'orientation',
+  'required',
+], emits);
 
 const virtualizerProps = toRef(() => {
   if (!props.virtualize) {
@@ -266,7 +277,8 @@ const ui = computed(() => uv({
 }));
 
 function onUpdate(value: any) {
-  if (toRaw(props.modelValue) === value) {
+  // An uncontrolled deselect emits `undefined` too, so only skip unchanged controlled values.
+  if (props.modelValue !== undefined && toRaw(props.modelValue) === value) {
     return;
   }
 

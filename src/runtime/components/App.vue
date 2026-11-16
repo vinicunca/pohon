@@ -21,9 +21,8 @@ export default {
 </script>
 
 <script setup lang="ts" generic="T extends Messages">
-import { reactivePick } from '@vueuse/core';
 import { ConfigProvider, TooltipProvider, useForwardProps } from 'akar';
-import { inject, provide, toRef, useId } from 'vue';
+import { computed, inject, provide, toRef, useId } from 'vue';
 import { localeContextInjectionKey } from '../composables/useLocale';
 import { portalTargetInjectionKey } from '../composables/usePortal';
 import en from '../locale/en';
@@ -38,7 +37,7 @@ const props = withDefaults(
 );
 defineSlots<AppSlots>();
 
-const configProviderProps = useForwardProps(reactivePick(props, 'scrollBody', 'nonce'));
+const configProviderProps = useForwardProps(computed(() => ({ scrollBody: props.scrollBody, nonce: props.nonce })));
 const tooltipProps = toRef(() => props.tooltip);
 const toasterProps = toRef(() => props.toaster);
 

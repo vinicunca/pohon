@@ -62,7 +62,6 @@ export interface PinInputSlots {
 </script>
 
 <script setup lang="ts" generic="T extends PinInputType">
-import { reactivePick } from '@vueuse/core';
 import { PinInputInput, PinInputRoot } from 'akar';
 import { computed, onMounted, onScopeDispose, ref } from 'vue';
 import { useAppConfig } from '#imports';
@@ -86,7 +85,15 @@ const { t } = useLocale();
 
 const appConfig = useAppConfig() as PinInput['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'disabled', 'id', 'mask', 'name', 'otp', 'required', 'type'), emits);
+const rootProps = useForwardProps(props, [
+  'disabled',
+  'id',
+  'mask',
+  'name',
+  'otp',
+  'required',
+  'type',
+], emits);
 
 const {
   emitFormInput,

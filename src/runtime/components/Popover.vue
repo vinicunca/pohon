@@ -62,7 +62,6 @@ export interface PopoverSlots<M extends PopoverMode = PopoverMode> {
 </script>
 
 <script setup lang="ts" generic="M extends PopoverMode">
-import { reactivePick } from '@vueuse/core';
 import { HoverCardArrow, HoverCardContent, HoverCardPortal, HoverCardRoot, HoverCardTrigger, PopoverAnchor, PopoverArrow, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'akar';
 import { defu } from 'defu';
 import { computed, toRef } from 'vue';
@@ -106,10 +105,15 @@ const props = useComponentProps<PopoverProps<M>>('popover', _props);
 
 const appConfig = useAppConfig() as Popover['AppConfig'];
 
-const pick = props.mode === 'hover'
-  ? reactivePick(props, 'defaultOpen', 'open', 'openDelay', 'closeDelay', 'enableTouch')
-  : reactivePick(props, 'defaultOpen', 'open', 'modal');
-const rootProps = useForwardProps(pick, emits);
+const rootProps = useForwardProps(props, props.mode === 'hover'
+  ? [
+      'defaultOpen',
+      'open',
+      'openDelay',
+      'closeDelay',
+      'enableTouch',
+    ]
+  : ['defaultOpen', 'open', 'modal'], emits);
 const portalProps = usePortal(toRef(() => props.portal));
 const contentProps = toRef(() => defu(props.content, { side: 'bottom', sideOffset: 8, collisionPadding: 8 }) as PopoverContentProps);
 const contentEvents = computed(() => {

@@ -237,7 +237,7 @@ export type NavigationMenuSlots<
 </script>
 
 <script setup lang="ts" generic="T extends ArrayOrNested<NavigationMenuItem>, K extends SingleOrMultipleType = SingleOrMultipleType, O extends Orientation = Orientation">
-import { createReusableTemplate, reactivePick } from '@vueuse/core';
+import { createReusableTemplate } from '@vueuse/core';
 import { AccordionContent, AccordionItem, AccordionRoot, AccordionTrigger, NavigationMenuItem as AkarNavigationMenuItem, NavigationMenuContent, NavigationMenuIndicator, NavigationMenuLink, NavigationMenuList, NavigationMenuRoot, NavigationMenuTrigger, NavigationMenuViewport } from 'akar';
 import { defu } from 'defu';
 import { computed, toRef } from 'vue';
@@ -289,7 +289,12 @@ const rootProps = useForwardProps(computed(() => ({
   disablePointerLeaveClose: props.disablePointerLeaveClose,
   unmountOnHide: props.unmountOnHide,
 })), emits);
-const accordionProps = useForwardProps(reactivePick(props, 'collapsible', 'disabled', 'type', 'unmountOnHide'), emits);
+const accordionProps = useForwardProps(props, [
+  'collapsible',
+  'disabled',
+  'type',
+  'unmountOnHide',
+], emits);
 const contentProps = toRef(() => props.content);
 const viewportProps = toRef(() => props.viewport);
 const tooltipProps = toRef(() => defu(typeof props.tooltip === 'boolean'

@@ -144,7 +144,6 @@ export type DropdownMenuSlots<
 </script>
 
 <script setup lang="ts" generic="T extends ArrayOrNested<DropdownMenuItem>">
-import { reactivePick } from '@vueuse/core';
 import { DropdownMenuArrow, DropdownMenuRoot, DropdownMenuTrigger } from 'akar';
 import { defu } from 'defu';
 import { computed, toRef } from 'vue';
@@ -176,7 +175,7 @@ const props = useComponentProps<DropdownMenuProps<T>>('dropdownMenu', _props);
 
 const appConfig = useAppConfig() as DropdownMenu['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'defaultOpen', 'open', 'modal'), emits);
+const rootProps = useForwardProps(props, ['defaultOpen', 'open', 'modal'], emits);
 const contentProps = toRef(() => defu(props.content, { side: 'bottom', sideOffset: 8, collisionPadding: 8 }) as DropdownMenuContentProps);
 const arrowProps = toRef(() => defu(props.arrow, { rounded: true }) as DropdownMenuArrowProps);
 const getProxySlots = () => omit(slots, ['default']);

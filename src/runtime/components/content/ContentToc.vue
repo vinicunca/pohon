@@ -72,7 +72,7 @@ export interface ContentTocSlots<T extends ContentTocLink = ContentTocLink> {
 </script>
 
 <script setup lang="ts" generic="T extends ContentTocLink">
-import { createReusableTemplate, reactivePick } from '@vueuse/core';
+import { createReusableTemplate } from '@vueuse/core';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'akar';
 import { computed, nextTick, onUnmounted, useTemplateRef, watch } from 'vue';
 import { useAppConfig, useNuxtApp, useRouter } from '#imports';
@@ -97,7 +97,7 @@ const slots = defineSlots<ContentTocSlots<T>>();
 
 const props = useComponentProps<ContentTocProps<T>>('contentToc', _props);
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'open', 'defaultOpen'), emits);
+const rootProps = useForwardProps(props, ['as', 'open', 'defaultOpen'], emits);
 
 const { t } = useLocale();
 const router = useRouter();

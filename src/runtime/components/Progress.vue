@@ -54,7 +54,6 @@ export type ProgressSlots = {
 </script>
 
 <script setup lang="ts">
-import { reactivePick } from '@vueuse/core';
 import { Primitive, ProgressIndicator, ProgressRoot } from 'akar';
 import { computed } from 'vue';
 import { useAppConfig } from '#imports';
@@ -79,7 +78,7 @@ const props = useComponentProps('progress', _props);
 const { dir } = useLocale();
 const appConfig = useAppConfig() as Progress['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'getValueLabel', 'getValueText', 'modelValue'), emits);
+const rootProps = useForwardProps(props, ['getValueLabel', 'getValueText', 'modelValue'], emits);
 
 const isIndeterminate = computed(() => rootProps.value.modelValue === null);
 const hasSteps = computed(() => Array.isArray(props.max));

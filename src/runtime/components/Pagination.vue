@@ -103,7 +103,6 @@ export interface PaginationSlots {
 </script>
 
 <script setup lang="ts">
-import { reactivePick } from '@vueuse/core';
 import { PaginationEllipsis, PaginationFirst, PaginationLast, PaginationList, PaginationListItem, PaginationNext, PaginationPrev, PaginationRoot } from 'akar';
 import { computed } from 'vue';
 import { useAppConfig } from '#imports';
@@ -135,7 +134,16 @@ const props = useComponentProps('pagination', _props);
 const { dir, t } = useLocale();
 const appConfig = useAppConfig() as Pagination['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'defaultPage', 'disabled', 'itemsPerPage', 'page', 'showEdges', 'siblingCount', 'total'), emits);
+const rootProps = useForwardProps(props, [
+  'as',
+  'defaultPage',
+  'disabled',
+  'itemsPerPage',
+  'page',
+  'showEdges',
+  'siblingCount',
+  'total',
+], emits);
 
 const firstIcon = computed(() => props.firstIcon || (dir.value === 'rtl'
   ? appConfig.ui.icons.chevronDoubleRight

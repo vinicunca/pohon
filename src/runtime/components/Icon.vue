@@ -11,12 +11,12 @@ export interface IconProps {
 
 <script setup lang="ts">
 import NuxtIcon from '@nuxt/icon/runtime/components/index.js';
-import { reactivePick } from '@vueuse/core';
 import { useForwardProps } from 'akar';
+import { computed } from 'vue';
 
 const props = defineProps<IconProps>();
 
-const iconProps = useForwardProps(reactivePick(props, 'mode', 'size', 'customize'));
+const iconProps = useForwardProps(computed(() => ({ mode: props.mode, size: props.size, customize: props.customize })));
 </script>
 
 <template>

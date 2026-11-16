@@ -256,6 +256,12 @@ describe('table', () => {
         props: { ...props, loading: true },
       },
     ],
+    [
+      'with loading without data',
+      {
+        props: { columns, loading: true },
+      },
+    ],
     ...loadingColors.map((loadingColor: string) => [
       `with loading color ${loadingColor}`,
       {
@@ -999,6 +1005,20 @@ describe('table', () => {
     });
 
     expect(expanded.findAll('td').find((td) => td.text() === 'Expanded slot')?.attributes('colspan')).toBe(visibleColumns);
+  });
+
+  it('shows the loading row instead of the empty one while loading without data', async () => {
+    const wrapper = await mountSuspended(Table, {
+      props: { columns: columns as any, loading: true, empty: 'There is no data' },
+    });
+
+    expect(wrapper.find('[data-slot="loading"]').text()).toBe('');
+    expect(wrapper.find('[data-slot="empty"]').exists()).toBe(false);
+
+    await wrapper.setProps({ loading: false });
+
+    expect(wrapper.find('[data-slot="loading"]').exists()).toBe(false);
+    expect(wrapper.find('[data-slot="empty"]').text()).toBe('There is no data');
   });
 
   it.each([

@@ -113,7 +113,6 @@ export type ContextMenuSlots<
 </script>
 
 <script setup lang="ts" generic="T extends ArrayOrNested<ContextMenuItem>">
-import { reactivePick } from '@vueuse/core';
 import { ContextMenuRoot, ContextMenuTrigger } from 'akar';
 import { computed, toRef } from 'vue';
 import { useAppConfig } from '#imports';
@@ -140,7 +139,7 @@ const props = useComponentProps<ContextMenuProps<T>>('contextMenu', _props);
 
 const appConfig = useAppConfig() as ContextMenu['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'open', 'pressOpenDelay', 'modal'), emits);
+const rootProps = useForwardProps(props, ['open', 'pressOpenDelay', 'modal'], emits);
 const contentProps = toRef(() => props.content);
 const getProxySlots = () => omit(slots, ['default']);
 

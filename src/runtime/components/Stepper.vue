@@ -78,7 +78,6 @@ export type StepperSlots<T extends StepperItem = StepperItem> = {
 </script>
 
 <script setup lang="ts" generic="T extends StepperItem">
-import { reactivePick } from '@vueuse/core';
 import { StepperItem as AkarStepperItem, StepperDescription, StepperIndicator, StepperRoot, StepperSeparator, StepperTitle, StepperTrigger } from 'akar';
 import { computed } from 'vue';
 import { useAppConfig } from '#imports';
@@ -107,7 +106,7 @@ const { t } = useLocale();
 
 const appConfig = useAppConfig() as Stepper['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'linear'));
+const rootProps = useForwardProps(props, ['as', 'linear']);
 
 const ui = computed(() => uv({
   extend: theme,
@@ -128,6 +127,16 @@ const currentStepIndex = computed({
   },
   set(value: number) {
     modelValue.value = get(props.items?.[value], props.valueKey as string) ?? value;
+  },
+});
+
+// Akar numbers steps from 1, `currentStepIndex` is the 0-based index in `items`
+const rootStep = computed({
+  get() {
+    return currentStepIndex.value + 1;
+  },
+  set(value: number) {
+    currentStepIndex.value = value - 1;
   },
 });
 
@@ -156,7 +165,7 @@ defineExpose({
 <template>
   <StepperRoot
     v-bind="rootProps"
-    v-model="currentStepIndex"
+    v-model="rootStep"
     :orientation="props.orientation"
     :aria-label="t('stepper.label')"
     data-slot="root"
@@ -166,7 +175,7 @@ defineExpose({
       <AkarStepperItem
         v-for="(item, count) in props.items"
         :key="count"
-        :step="count"
+        :step="count + 1"
         :disabled="item.disabled || props.disabled"
         data-slot="item"
         :class="ui.item({ class: [props.ui?.item, item.ui?.item, item.class] })"

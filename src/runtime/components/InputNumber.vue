@@ -86,7 +86,6 @@ export interface InputNumberSlots {
 </script>
 
 <script setup lang="ts" generic="T extends InputNumberValue = InputNumberValue, Mod extends Pick<ModelModifiers, 'optional'> = Pick<ModelModifiers, 'optional'>">
-import { reactivePick } from '@vueuse/core';
 import { NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput, NumberFieldRoot } from 'akar';
 import { computed, onMounted, onScopeDispose, toRef, useTemplateRef } from 'vue';
 import { useAppConfig } from '#imports';
@@ -117,7 +116,19 @@ const props = useComponentProps<InputNumberProps<T, Mod>>('inputNumber', _props)
 const { t } = useLocale();
 const appConfig = useAppConfig() as InputNumber['AppConfig'];
 
-const rootProps = useForwardProps(reactivePick(props, 'as', 'stepSnapping', 'startingValue', 'allowInvalid', 'formatOptions', 'disableWheelChange', 'invertWheelChange', 'required', 'readonly', 'focusOnChange', 'locale'));
+const rootProps = useForwardProps(props, [
+  'as',
+  'stepSnapping',
+  'startingValue',
+  'allowInvalid',
+  'formatOptions',
+  'disableWheelChange',
+  'invertWheelChange',
+  'required',
+  'readonly',
+  'focusOnChange',
+  'locale',
+]);
 
 const {
   emitFormBlur,
