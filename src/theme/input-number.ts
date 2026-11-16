@@ -7,7 +7,7 @@ export default (options: Required<ModuleOptions>) => {
 
   return {
     slots: {
-      root: 'relative inline-flex items-center',
+      root: 'relative inline-flex items-center w-full',
       base: ['placeholder:color-text-dimmed border-0 rounded-md w-full disabled:opacity-75 disabled:cursor-not-allowed', options.theme.transitions && 'transition-colors'],
       increment: 'absolute flex items-center',
       decrement: 'absolute flex items-center',

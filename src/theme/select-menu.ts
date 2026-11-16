@@ -8,7 +8,7 @@ export default (options: Required<ModuleOptions>) => {
       input: 'border-b border-border',
       focusScope: 'flex flex-col min-h-0 focus:outline-none',
       viewport: 'relative scroll-py-1 overflow-y-auto flex-1',
-      content: (content: string) => [content, 'max-h-[min(15rem,var(--akar-combobox-content-available-height,15rem))] origin-$akar-combobox-content-transform-origin w-$akar-combobox-trigger-width'],
+      content: (content: string) => [content, 'max-h-[min(15rem,var(--akar-combobox-content-available-height,15rem))] origin-$akar-combobox-content-transform-origin pohon:w-$akar-combobox-trigger-width'],
       trailingClear: 'pohon:p-0',
     },
     variants: {

@@ -182,6 +182,8 @@ export interface ThemeDefaults {
   timeline?: Partial<ComponentTypes.TimelineProps>;
   toast?: Partial<ComponentTypes.ToastProps>;
   toaster?: Partial<ComponentTypes.ToasterProps>;
+  toggle?: Partial<ComponentTypes.ToggleProps>;
+  toggleGroup?: Partial<ComponentTypes.ToggleGroupProps>;
   tooltip?: Partial<ComponentTypes.TooltipProps>;
   tree?: Partial<ComponentTypes.TreeProps>;
   user?: Partial<ComponentTypes.UserProps>;
@@ -319,6 +321,8 @@ export type PThemeTextarea = UvConfig<typeof ui>['textarea'];
 export type PThemeTimeline = UvConfig<typeof ui>['timeline'];
 export type PThemeToast = UvConfig<typeof ui>['toast'];
 export type PThemeToaster = UvConfig<typeof ui>['toaster'];
+export type PThemeToggle = UvConfig<typeof ui>['toggle'];
+export type PThemeToggleGroup = UvConfig<typeof ui>['toggleGroup'];
 export type PThemeTooltip = UvConfig<typeof ui>['tooltip'];
 export type PThemeTree = UvConfig<typeof ui>['tree'];
 export type PThemeUser = UvConfig<typeof ui>['user'];

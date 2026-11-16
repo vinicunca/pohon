@@ -67,8 +67,8 @@ const target = computed(() => props.target || (!!props.to && typeof props.to ===
       <span class="absolute inset-0" aria-hidden="true" />
     </PLink>
 
-    <PIcon v-if="props.icon" :name="props.icon" :class="ui.icon({ class: props.ui?.icon })" />
-    <PIcon v-if="!!props.to && target === '_blank'" :name="appConfig.ui.icons.external" :class="ui.externalIcon({ class: props.ui?.externalIcon })" />
+    <PIcon v-if="props.icon" :name="props.icon" data-slot="icon" :class="ui.icon({ class: props.ui?.icon })" />
+    <PIcon v-if="!!props.to && target === '_blank'" :name="appConfig.ui.icons.external" data-slot="externalIcon" :class="ui.externalIcon({ class: props.ui?.externalIcon })" />
 
     <slot mdc-unwrap="p" />
   </div>
