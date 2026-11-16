@@ -33,7 +33,7 @@ function _useContentSearch() {
       label: file.id === link.path
         ? link.title
         : file.title,
-      suffix: file.content.replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+      suffix: file.content,
       to: file.id,
       icon: (link.icon || ancestorIcon || (file.level > 1
         ? appConfig.ui.icons.hash
@@ -178,7 +178,7 @@ function _useContentSearch() {
           ? sanitizeSnippet(result.snippets.title)
           : undefined,
         prefix,
-        description: result.content.replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+        description: result.content,
         descriptionHtml: result.snippets?.content
           ? sanitizeSnippet(result.snippets.content)
           : undefined,
