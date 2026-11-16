@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.8.0](https://github.com/vinicunca/pohon/compare/v2.7.1...v2.8.0) (2026-11-16)
+
+### Features
+
+* **Toggle/ToggleGroup:** new components ([3da7621](https://github.com/vinicunca/pohon/commit/3da7621b081426c985b9c1289529d733bc77df48))
+
+### Bug Fixes
+
+* **Checkbox/Switch:** open overlays on label hover ([6ce22e6](https://github.com/vinicunca/pohon/commit/6ce22e65c5eb469fc3e85975cdecee23b68c8027))
+* **ContentSearch:** stop escaping result text twice ([0ac0a68](https://github.com/vinicunca/pohon/commit/0ac0a68fd1727c21856f9ba328ff1b656a0f228f))
+* **ContextMenu/DropdownMenu:** pass active to the menu item slot ([26f582f](https://github.com/vinicunca/pohon/commit/26f582faf197d1ca5c1d9f45ce8be9111c82646f))
+* **InputMenu:** keep the selected label out of the search term ([9e9bf20](https://github.com/vinicunca/pohon/commit/9e9bf2027f1e5b45e4e59a471605adeacaf1ce78))
+* **module:** lazy load @nuxtjs/i18n locales ([c7a048d](https://github.com/vinicunca/pohon/commit/c7a048df56ddba7c2e41691686c0ce7216cccad6))
+* **ProseCallout:** keep icon inline with first paragraph ([4abe938](https://github.com/vinicunca/pohon/commit/4abe938858815a29bb07ab3b181c9b59e6934bf7))
+* **ProseTh:** add scope="col" to header cells ([72a4d16](https://github.com/vinicunca/pohon/commit/72a4d1632e1591f123a9b8528b6c0f9eca4e9631))
+* **SelectMenu:** reset the search term when selecting the current item ([e486c7c](https://github.com/vinicunca/pohon/commit/e486c7c34fcb2e2ed9d5e182f35e585aca450d3f))
+* **Table:** add scope to footer header cells ([0d5a510](https://github.com/vinicunca/pohon/commit/0d5a510087bab974c6b133e1451ef145ff29d398))
+
+### Performance Improvements
+
+* **components:** forward picked props without reactivePick ([a59f022](https://github.com/vinicunca/pohon/commit/a59f02202c59545e82cf69e5955c4d1dae02d54a))
+* **components:** share tv invocation results across equal variant props ([6600943](https://github.com/vinicunca/pohon/commit/6600943f94045d1c68b7bf1feeb2bfca14b6a3c8))
+* **PageCard:** only track the mouse with spotlight, once idle ([8fb981b](https://github.com/vinicunca/pohon/commit/8fb981bafdc3dbdaeb7d0b85217949bb4f715a52))
+
 ## [2.7.1](https://github.com/vinicunca/pohon/compare/v2.7.0...v2.7.1) (2026-11-02)
 
 ## [2.7.0](https://github.com/vinicunca/pohon/compare/v2.6.0...v2.7.0) (2026-11-02)
