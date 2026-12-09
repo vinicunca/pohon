@@ -218,7 +218,9 @@ export function useToast() {
       }
 
       // Reset what the loading state set, a field the settled state doesn't pass would otherwise keep its loading value.
+      const reset = Object.fromEntries(Object.keys(loading).filter((key) => key !== 'id' && key !== 'open').map((key) => [key, undefined]));
       const body = {
+        ...reset,
         icon: undefined,
         duration: undefined,
         ui: loading.ui,

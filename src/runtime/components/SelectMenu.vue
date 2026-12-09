@@ -5,7 +5,7 @@ import type { VNode } from 'vue';
 import type { UseComponentIconsProps } from '../composables/useComponentIcons';
 import type { ButtonHTMLAttributes } from '../types/html';
 import type { ApplyModifiers, ModelModifiers } from '../types/input';
-import type { AcceptableValue, ArrayOrNested, EmitsToProps, GetItemKeys, GetItemValue, GetModelValue, NestedItem } from '../types/utils';
+import type { AcceptableValue, ArrayOrNested, EmitsToProps, GetItemKeys, GetItemValue, GetModelValue, GetSelectedItem, NestedItem } from '../types/utils';
 import type { ComponentConfig } from '../types/uv';
 import type { AvatarProps } from './Avatar.vue';
 import type { ButtonProps } from './Button.vue';
@@ -45,7 +45,7 @@ type IsClearUsed<M extends boolean, C extends boolean | object> = M extends fals
   ? (C extends true ? null : C extends object ? null : never)
   : never;
 
-export interface SelectMenuProps<T extends ArrayOrNested<SelectMenuItem> = ArrayOrNested<SelectMenuItem>, VK extends GetItemKeys<T> | undefined = undefined, M extends boolean = false, Mod extends Omit<ModelModifiers, 'lazy'> = Omit<ModelModifiers, 'lazy'>, C extends boolean | object = false> extends Pick<ComboboxRootProps<T>, 'open' | 'defaultOpen' | 'disabled' | 'name' | 'resetSearchTermOnBlur' | 'resetSearchTermOnSelect' | 'resetModelValueOnClear' | 'highlightOnHover' | 'loop' | 'by'>, UseComponentIconsProps, /** @vue-ignore */ Omit<ButtonHTMLAttributes, 'type' | 'disabled' | 'name'> {
+export interface SelectMenuProps<T extends ArrayOrNested<SelectMenuItem> = ArrayOrNested<SelectMenuItem>, VK extends GetItemKeys<T> | undefined = undefined, M extends boolean = false, Mod extends Omit<ModelModifiers, 'lazy'> = Omit<ModelModifiers, 'lazy'>, C extends boolean | object = false> extends Pick<ComboboxRootProps<T>, 'open' | 'defaultOpen' | 'disabled' | 'name' | 'resetSearchTermOnBlur' | 'resetSearchTermOnSelect' | 'resetModelValueOnClear' | 'highlightOnHover' | 'loop' | 'unmountOnHide' | 'by'>, UseComponentIconsProps, /** @vue-ignore */ Omit<ButtonHTMLAttributes, 'type' | 'disabled' | 'name'> {
   id?: string;
   /** The placeholder text when the select is empty. */
   placeholder?: string;
@@ -197,6 +197,19 @@ export interface SelectMenuEmits<
 
 type SlotProps<T extends SelectMenuItem> = (props: { item: T; index: number; ui: SelectMenu['ui'] }) => Array<VNode>;
 
+type TriggerSlotProps<
+  A extends ArrayOrNested<SelectMenuItem>,
+  VK extends GetItemKeys<A> | undefined,
+  M extends boolean,
+  Mod extends Omit<ModelModifiers, 'lazy'>,
+  C extends boolean | object,
+> = (props: {
+  modelValue: ApplyModifiers<GetModelValue<A, VK, M, ExcludeItem>, Mod> | IsClearUsed<M, C>;
+  item: GetSelectedItem<A, M, ExcludeItem>;
+  open: boolean;
+  ui: SelectMenu['ui'];
+}) => Array<VNode>;
+
 export interface SelectMenuSlots<
   A extends ArrayOrNested<SelectMenuItem> = ArrayOrNested<SelectMenuItem>,
   VK extends GetItemKeys<A> | undefined = undefined,
@@ -205,21 +218,9 @@ export interface SelectMenuSlots<
   C extends boolean | object = false,
   T extends NestedItem<A> = NestedItem<A>,
 > {
-  'leading'?(props: {
-    modelValue: ApplyModifiers<GetModelValue<A, VK, M, ExcludeItem>, Mod> | IsClearUsed<M, C>;
-    open: boolean;
-    ui: SelectMenu['ui'];
-  }): Array<VNode>;
-  'default'?(props: {
-    modelValue: ApplyModifiers<GetModelValue<A, VK, M, ExcludeItem>, Mod> | IsClearUsed<M, C>;
-    open: boolean;
-    ui: SelectMenu['ui'];
-  }): Array<VNode>;
-  'trailing'?(props: {
-    modelValue: ApplyModifiers<GetModelValue<A, VK, M, ExcludeItem>, Mod> | IsClearUsed<M, C>;
-    open: boolean;
-    ui: SelectMenu['ui'];
-  }): Array<VNode>;
+  'leading'?: TriggerSlotProps<A, VK, M, Mod, C>;
+  'default'?: TriggerSlotProps<A, VK, M, Mod, C>;
+  'trailing'?: TriggerSlotProps<A, VK, M, Mod, C>;
   'empty'?(props: { searchTerm: string }): Array<VNode>;
   'item'?: SlotProps<T>;
   'item-leading'?: SlotProps<T>;
@@ -263,7 +264,7 @@ import { useFormField } from '../composables/useFormField';
 import { useForwardProps } from '../composables/useForwardProps';
 import { useLocale } from '../composables/useLocale';
 import { usePortal } from '../composables/usePortal';
-import { compare, get, getDisplayValue, isArrayOfArray, looseToNumber } from '../utils';
+import { compare, get, getDisplayValue, getSelectedItem, isArrayOfArray, looseToNumber, omitUnsafeAttrs } from '../utils';
 import { uv } from '../utils/uv';
 import { getEstimateSize } from '../utils/virtualizer';
 import PAvatar from './Avatar.vue';
@@ -285,6 +286,7 @@ const _props = withDefaults(
     resetSearchTermOnSelect: true,
     resetModelValueOnClear: true,
     autofocusDelay: 0,
+    unmountOnHide: true,
     virtualize: false,
   },
 );
@@ -310,6 +312,7 @@ const rootProps = useForwardProps(props, [
   'resetModelValueOnClear',
   'highlightOnHover',
   'loop',
+  'unmountOnHide',
   'by',
 ], emits);
 const portalProps = usePortal(toRef(() => props.portal));
@@ -396,6 +399,18 @@ const ui = computed(() => uv({
   virtualize: !!props.virtualize,
   multiple: props.multiple,
 }));
+
+function resolveSelectedItem(slot: 'leading' | 'default' | 'trailing', value: unknown) {
+  if (!slots[slot]) {
+    return undefined as GetSelectedItem<T, M, ExcludeItem>;
+  }
+
+  return getSelectedItem(items.value, value, {
+    valueKey: props.valueKey,
+    by: props.by,
+    multiple: props.multiple,
+  }) as GetSelectedItem<T, M, ExcludeItem>;
+}
 
 function displayValue(value: GetItemValue<T, VK, ExcludeItem> | Array<GetItemValue<T, VK, ExcludeItem>>): string | undefined {
   if (props.multiple && Array.isArray(value)) {
@@ -543,7 +558,38 @@ function onUpdateOpen(value: boolean) {
     emitFormFocus();
     clearTimeout(timeoutId);
   }
+
+  moveFocus(value);
 }
+
+// A parent toggling `open` doesn't emit `update:open`, move the focus for it too.
+watch(() => props.open, (value) => {
+  if (value === undefined || value === isOpen.value) {
+    return;
+  }
+
+  isOpen.value = value;
+  moveFocus(value);
+});
+
+// The `FocusScope` only moves the focus when it mounts and unmounts, which happens once when the content stays mounted.
+// The content is hidden until it's positioned, so focus it on the same timer as the search input's `autofocus`.
+let focusContentTimeoutId: ReturnType<typeof setTimeout> | undefined;
+function moveFocus(open: boolean) {
+  if (props.unmountOnHide) {
+    return;
+  }
+
+  clearTimeout(focusContentTimeoutId);
+
+  if (open) {
+    focusContentTimeoutId = setTimeout(focusContent, props.autofocusDelay);
+  } else {
+    nextTick(restoreFocus);
+  }
+}
+
+onScopeDispose(() => clearTimeout(focusContentTimeoutId));
 
 // `ComboboxTrigger` only toggles on click, unlike `ComboboxInput` which opens on arrow keys.
 // Since the trigger is the focusable element here, replicate the same behavior.
@@ -617,22 +663,35 @@ function onFocusOutside(event: Event) {
 
   event.preventDefault();
 
-  const input = searchInputProps.value.autofocus !== false
-    ? el.querySelector<HTMLElement>('[data-slot="input"] input')
-    : null;
-  const target = input ?? el;
-  target.focus({ preventScroll: true });
+  focusContent();
 }
 
-function onUnmountAutoFocus(event: Event) {
-  // Keep the focus where it was moved on select instead of restoring it to the trigger after the close animation.
+function focusContent() {
+  const el = focusScopeRef.value?.$el as HTMLElement | undefined;
+  const input = searchInputProps.value.autofocus !== false
+    ? el?.querySelector<HTMLElement>('[data-slot="input"] input')
+    : null;
+  const target = input ?? el;
+  target?.focus({ preventScroll: true });
+}
+
+function restoreFocus() {
+  // Keep the focus where it was moved on select, only take it back from the hidden content.
+  const el = focusScopeRef.value?.$el as HTMLElement | undefined;
   const activeElement = document.activeElement;
-  if (activeElement && activeElement !== document.body && !(event.target as HTMLElement).contains(activeElement)) {
-    event.preventDefault();
+  if (!activeElement || activeElement === document.body || el?.contains(activeElement)) {
+    triggerRef.value?.$el?.focus({ preventScroll: true });
   }
 }
 
 function onMountAutoFocus(event: Event) {
+  // With `unmountOnHide: false` the content mounts while the menu is closed, don't move the focus then.
+  const content = (event.target as HTMLElement | null)?.parentElement;
+  if (!props.unmountOnHide && content?.dataset.state !== 'open') {
+    event.preventDefault();
+    return;
+  }
+
   // Focus the scope instead of the search input on open when its autofocus is disabled,
   // so the focus still moves inside the menu without opening the virtual keyboard on touch devices.
   if (searchInputProps.value.autofocus === false) {
@@ -780,19 +839,19 @@ defineExpose({
         data-slot="base"
         :class="ui.base({ class: [props.ui?.base, props.class] })"
         tabindex="0"
-        v-bind="{ 'aria-label': undefined, ...$attrs, ...ariaAttrs }"
+        v-bind="{ 'aria-label': undefined, ...omitUnsafeAttrs($attrs), ...ariaAttrs }"
         :aria-controls="listboxId"
         @keydown.down="onTriggerKeydown"
         @keydown.up="onTriggerKeydown"
       >
         <span v-if="isLeading || !!props.avatar || !!slots.leading" data-slot="leading" :class="ui.leading({ class: props.ui?.leading })">
-          <slot name="leading" :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :open="open" :ui="ui">
+          <slot name="leading" :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :item="resolveSelectedItem('leading', modelValue)" :open="open" :ui="ui">
             <PIcon v-if="isLeading && leadingIconName" :name="leadingIconName" data-slot="leadingIcon" :class="ui.leadingIcon({ class: props.ui?.leadingIcon })" />
             <PAvatar v-else-if="!!props.avatar" :size="((props.ui?.itemLeadingAvatarSize || ui.itemLeadingAvatarSize()) as AvatarProps['size'])" v-bind="props.avatar" data-slot="itemLeadingAvatar" :class="ui.itemLeadingAvatar({ class: props.ui?.itemLeadingAvatar })" />
           </slot>
         </span>
 
-        <slot :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :open="open" :ui="ui">
+        <slot :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :item="resolveSelectedItem('default', modelValue)" :open="open" :ui="ui">
           <template v-for="displayedModelValue in [displayValue(modelValue as any)]" :key="displayedModelValue">
             <span v-if="displayedModelValue !== undefined && displayedModelValue !== null" data-slot="value" :class="ui.value({ class: props.ui?.value })">
               {{ displayedModelValue }}
@@ -804,7 +863,7 @@ defineExpose({
         </slot>
 
         <span v-if="isTrailing || !!slots.trailing || !!props.clear" data-slot="trailing" :class="ui.trailing({ class: props.ui?.trailing })">
-          <slot name="trailing" :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :open="open" :ui="ui">
+          <slot name="trailing" :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :item="resolveSelectedItem('trailing', modelValue)" :open="open" :ui="ui">
             <ComboboxCancel v-if="!!props.clear && !disabled && !isModelValueEmpty(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" as-child>
               <PButton
                 as="span"
@@ -840,17 +899,17 @@ defineExpose({
           <FocusScope
             ref="focusScopeRef"
             loop
+            :present="props.unmountOnHide ? undefined : open"
             data-slot="focusScope"
             :class="ui.focusScope({ class: props.ui?.focusScope })"
             @mount-auto-focus="onMountAutoFocus"
-            @unmount-auto-focus="onUnmountAutoFocus"
             @keydown.down.up.home.end="onFocusScopeKeydown"
           >
             <slot name="content-top" />
 
             <ComboboxInput v-if="!!props.searchInput" v-model="searchTerm" :display-value="() => searchTerm" :aria-controls="listboxId" as-child>
               <PInput
-                autofocus
+                :autofocus="props.unmountOnHide"
                 autocomplete="off"
                 :size="size"
                 v-bind="searchInputProps"
@@ -863,12 +922,6 @@ defineExpose({
               />
             </ComboboxInput>
 
-            <ComboboxEmpty data-slot="empty" :class="ui.empty({ class: props.ui?.empty })">
-              <slot name="empty" :search-term="searchTerm">
-                {{ searchTerm ? t('selectMenu.noMatch', { searchTerm }) : t('selectMenu.noData') }}
-              </slot>
-            </ComboboxEmpty>
-
             <div
               :id="listboxId"
               ref="viewportRef"
@@ -879,6 +932,12 @@ defineExpose({
               data-slot="viewport"
               :class="ui.viewport({ class: props.ui?.viewport })"
             >
+              <ComboboxEmpty data-slot="empty" :class="ui.empty({ class: props.ui?.empty })">
+                <slot name="empty" :search-term="searchTerm">
+                  {{ searchTerm ? t('selectMenu.noMatch', { searchTerm }) : t('selectMenu.noData') }}
+                </slot>
+              </ComboboxEmpty>
+
               <template v-if="!!props.virtualize">
                 <ReuseCreateItemTemplate v-if="createItem && createItemPosition === 'top'" />
 

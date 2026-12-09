@@ -5,7 +5,7 @@ import type { VNode } from 'vue';
 import type { UseComponentIconsProps } from '../composables/useComponentIcons';
 import type { InputHTMLAttributes } from '../types/html';
 import type { ApplyModifiers, ModelModifiers } from '../types/input';
-import type { AcceptableValue, ArrayOrNested, EmitsToProps, GetItemKeys, GetItemValue, GetModelValue, NestedItem } from '../types/utils';
+import type { AcceptableValue, ArrayOrNested, EmitsToProps, GetItemKeys, GetItemValue, GetModelValue, GetSelectedItem, NestedItem } from '../types/utils';
 import type { ComponentConfig } from '../types/uv';
 import type { AvatarProps } from './Avatar.vue';
 import type { ButtonProps } from './Button.vue';
@@ -45,7 +45,7 @@ type IsClearUsed<M extends boolean, C extends boolean | object> = M extends fals
   ? (C extends true ? null : C extends object ? null : never)
   : never;
 
-export interface InputMenuProps<T extends ArrayOrNested<InputMenuItem> = ArrayOrNested<InputMenuItem>, VK extends GetItemKeys<T> | undefined = undefined, M extends boolean = false, Mod extends Omit<ModelModifiers, 'lazy'> = Omit<ModelModifiers, 'lazy'>, C extends boolean | object = false> extends Pick<ComboboxRootProps<T>, 'open' | 'defaultOpen' | 'disabled' | 'name' | 'resetSearchTermOnBlur' | 'resetSearchTermOnSelect' | 'resetModelValueOnClear' | 'highlightOnHover' | 'loop' | 'openOnClick' | 'openOnFocus' | 'by'>, UseComponentIconsProps, /** @vue-ignore */ Omit<InputHTMLAttributes, 'disabled' | 'name' | 'type' | 'placeholder' | 'autofocus' | 'maxlength' | 'minlength' | 'pattern' | 'size' | 'min' | 'max' | 'step'> {
+export interface InputMenuProps<T extends ArrayOrNested<InputMenuItem> = ArrayOrNested<InputMenuItem>, VK extends GetItemKeys<T> | undefined = undefined, M extends boolean = false, Mod extends Omit<ModelModifiers, 'lazy'> = Omit<ModelModifiers, 'lazy'>, C extends boolean | object = false> extends Pick<ComboboxRootProps<T>, 'open' | 'defaultOpen' | 'disabled' | 'name' | 'resetSearchTermOnBlur' | 'resetSearchTermOnSelect' | 'resetModelValueOnClear' | 'highlightOnHover' | 'loop' | 'openOnClick' | 'openOnFocus' | 'unmountOnHide' | 'by'>, UseComponentIconsProps, /** @vue-ignore */ Omit<InputHTMLAttributes, 'disabled' | 'name' | 'type' | 'placeholder' | 'autofocus' | 'maxlength' | 'minlength' | 'pattern' | 'size' | 'min' | 'max' | 'step'> {
   /**
    * The element or component this component should render as.
    * @defaultValue 'div'
@@ -211,6 +211,19 @@ export interface InputMenuEmits<
 
 type SlotProps<T extends InputMenuItem> = (props: { item: T; index: number; ui: InputMenu['ui'] }) => Array<VNode>;
 
+type TriggerSlotProps<
+  A extends ArrayOrNested<InputMenuItem>,
+  VK extends GetItemKeys<A> | undefined,
+  M extends boolean,
+  Mod extends Omit<ModelModifiers, 'lazy'>,
+  C extends boolean | object,
+> = (props: {
+  modelValue: ApplyModifiers<GetModelValue<A, VK, M, ExcludeItem>, Mod> | IsClearUsed<M, C>;
+  item: GetSelectedItem<A, M, ExcludeItem>;
+  open: boolean;
+  ui: InputMenu['ui'];
+}) => Array<VNode>;
+
 export interface InputMenuSlots<
   A extends ArrayOrNested<InputMenuItem> = ArrayOrNested<InputMenuItem>,
   VK extends GetItemKeys<A> | undefined = undefined,
@@ -219,9 +232,9 @@ export interface InputMenuSlots<
   C extends boolean | object = false,
   T extends NestedItem<A> = NestedItem<A>,
 > {
-  'leading'?(props: { modelValue: ApplyModifiers<GetModelValue<A, VK, M, ExcludeItem>, Mod> | IsClearUsed<M, C>; open: boolean; ui: InputMenu['ui'] }): Array<VNode>;
-  'default'?(props: { modelValue: ApplyModifiers<GetModelValue<A, VK, M, ExcludeItem>, Mod> | IsClearUsed<M, C>; open: boolean; ui: InputMenu['ui'] }): Array<VNode>;
-  'trailing'?(props: { modelValue: ApplyModifiers<GetModelValue<A, VK, M, ExcludeItem>, Mod> | IsClearUsed<M, C>; open: boolean; ui: InputMenu['ui'] }): Array<VNode>;
+  'leading'?: TriggerSlotProps<A, VK, M, Mod, C>;
+  'default'?: TriggerSlotProps<A, VK, M, Mod, C>;
+  'trailing'?: TriggerSlotProps<A, VK, M, Mod, C>;
   'empty'?(props: { searchTerm: string }): Array<VNode>;
   'item'?: SlotProps<T>;
   'item-leading'?: SlotProps<T>;
@@ -251,7 +264,7 @@ import { useFormField } from '../composables/useFormField';
 import { useForwardProps } from '../composables/useForwardProps';
 import { useLocale } from '../composables/useLocale';
 import { usePortal } from '../composables/usePortal';
-import { compare, get, getDisplayValue, isArrayOfArray, looseToNumber } from '../utils';
+import { compare, get, getDisplayValue, getSelectedItem, isArrayOfArray, looseToNumber } from '../utils';
 import { uv } from '../utils/uv';
 import { getEstimateSize } from '../utils/virtualizer';
 import PAvatar from './Avatar.vue';
@@ -269,6 +282,7 @@ const _props = withDefaults(defineProps<InputMenuProps<T, VK, M, Mod, C>>(), {
   resetSearchTermOnBlur: true,
   resetSearchTermOnSelect: true,
   resetModelValueOnClear: true,
+  unmountOnHide: true,
   virtualize: false,
   mode: 'combobox',
 });
@@ -336,6 +350,7 @@ const comboboxRootProps = useForwardProps(props, [
   'loop',
   'openOnClick',
   'openOnFocus',
+  'unmountOnHide',
   'by',
 ], emits);
 const autocompleteRootProps = useForwardProps(props, [
@@ -456,6 +471,25 @@ const ui = computed(() => uv({
 }));
 
 const items = computed(() => groups.value.flatMap((group) => group) as Array<T>);
+
+function resolveSelectedItem(slot: 'leading' | 'default' | 'trailing', value: unknown) {
+  if (!slots[slot]) {
+    return undefined as GetSelectedItem<T, M, ExcludeItem>;
+  }
+
+  // In autocomplete mode `modelValue` is the typed text, so nothing is selected.
+  if (isAutocomplete.value) {
+    return (props.multiple
+      ? []
+      : undefined) as GetSelectedItem<T, M, ExcludeItem>;
+  }
+
+  return getSelectedItem(items.value, value, {
+    valueKey: props.valueKey,
+    by: props.by,
+    multiple: isMultiple.value,
+  }) as GetSelectedItem<T, M, ExcludeItem>;
+}
 
 function displayValue(value: GetItemValue<T, VK, ExcludeItem>): string {
   return getDisplayValue<Array<T>, GetItemValue<T, VK, ExcludeItem>>(items.value, value, {
@@ -857,17 +891,17 @@ defineExpose({
         @update:model-value="onInputUpdate($event, open, modelValue)"
       />
 
-      <slot :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :open="open" :ui="ui" />
+      <slot :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :item="resolveSelectedItem('default', modelValue)" :open="open" :ui="ui" />
 
       <span v-if="isLeading || !!props.avatar || !!slots.leading" data-slot="leading" :class="ui.leading({ class: props.ui?.leading })">
-        <slot name="leading" :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :open="open" :ui="ui">
+        <slot name="leading" :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :item="resolveSelectedItem('leading', modelValue)" :open="open" :ui="ui">
           <PIcon v-if="isLeading && leadingIconName" :name="leadingIconName" data-slot="leadingIcon" :class="ui.leadingIcon({ class: props.ui?.leadingIcon })" />
           <PAvatar v-else-if="!!props.avatar" :size="((props.ui?.itemLeadingAvatarSize || ui.itemLeadingAvatarSize()) as AvatarProps['size'])" v-bind="props.avatar" data-slot="itemLeadingAvatar" :class="ui.itemLeadingAvatar({ class: props.ui?.itemLeadingAvatar })" />
         </slot>
       </span>
 
       <Component.Trigger v-if="isTrailing || !!slots.trailing || !!props.clear" :aria-label="t('inputMenu.trigger')" data-slot="trailing" :class="ui.trailing({ class: props.ui?.trailing })">
-        <slot name="trailing" :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :open="open" :ui="ui">
+        <slot name="trailing" :model-value="(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" :item="resolveSelectedItem('trailing', modelValue)" :open="open" :ui="ui">
           <Component.Cancel v-if="!!props.clear && !disabled && !isModelValueEmpty(modelValue as ApplyModifiers<GetModelValue<T, VK, M, ExcludeItem>, Mod>)" as-child>
             <PButton
               as="span"
@@ -893,13 +927,13 @@ defineExpose({
         <Component.Content data-slot="content" :class="ui.content({ class: props.ui?.content })" v-bind="contentProps" @focus-outside.prevent>
           <slot name="content-top" />
 
-          <Component.Empty data-slot="empty" :class="ui.empty({ class: props.ui?.empty })">
-            <slot name="empty" :search-term="searchTerm">
-              {{ searchTerm ? t('inputMenu.noMatch', { searchTerm }) : t('inputMenu.noData') }}
-            </slot>
-          </Component.Empty>
-
           <div ref="viewportRef" role="presentation" data-slot="viewport" :class="ui.viewport({ class: props.ui?.viewport })">
+            <Component.Empty data-slot="empty" :class="ui.empty({ class: props.ui?.empty })">
+              <slot name="empty" :search-term="searchTerm">
+                {{ searchTerm ? t('inputMenu.noMatch', { searchTerm }) : t('inputMenu.noData') }}
+              </slot>
+            </Component.Empty>
+
             <template v-if="!!props.virtualize">
               <ReuseCreateItemTemplate v-if="createItem && createItemPosition === 'top'" />
 

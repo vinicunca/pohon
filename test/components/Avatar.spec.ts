@@ -24,6 +24,12 @@ describe('avatar', () => {
       },
     ],
     [
+      'with alt starting a word with an emoji',
+      {
+        props: { alt: 'Benjamin 👋' },
+      },
+    ],
+    [
       'with text',
       {
         props: { text: '+1' },

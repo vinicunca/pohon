@@ -1,9 +1,11 @@
+import type { UIMessage } from 'ai';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import theme from '#build/ui/chat-prompt';
 import ChatPrompt from '../../src/runtime/components/ChatPrompt.vue';
+import ChatPromptSubmit from '../../src/runtime/components/ChatPromptSubmit.vue';
 import { renderEach } from '../component-render';
 
 describe('chatPrompt', () => {
@@ -154,16 +156,23 @@ describe('chatPrompt', () => {
     return event;
   }
 
+  function drag(type: string, dataTransfer: DataTransfer) {
+    const event = new Event(type, { bubbles: true, cancelable: true }) as DragEvent;
+    Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+    return event;
+  }
+
   it('queues a submit while streaming with `v-model:queue`', async () => {
     const files = [
       new File(['a'], 'notes.txt'),
     ];
     const wrapper = await mountSuspended(ChatPrompt, {
       props: {
-        modelValue: 'Next question',
+        'modelValue': 'Next question',
         files,
-        queue: [],
-        status: 'streaming',
+        'queue': [],
+        'status': 'streaming',
+        'onUpdate:queue': () => {},
       },
     });
 
@@ -179,6 +188,116 @@ describe('chatPrompt', () => {
     expect(wrapper.emitted('update:files')?.[0]).toEqual([[]]);
   });
 
+  it('queues from `PChatPromptSubmit` while streaming when the prompt has text', async () => {
+    const onStop = vi.fn();
+    const wrapper = await mountSuspended(ChatPrompt, {
+      props: {
+        'modelValue': '',
+        'queue': [],
+        'status': 'streaming',
+        'onUpdate:queue': () => {},
+      },
+      slots: {
+        default: () => h(ChatPromptSubmit, { status: 'streaming', onStop }),
+      },
+      attachTo: document.body,
+    });
+    const button = () => wrapper.findAll('button').at(-1)!;
+
+    expect(button().attributes('aria-label')).toBe('Stop generating');
+
+    await wrapper.setProps({ modelValue: 'Next question' });
+    expect(button().attributes('aria-label')).toBe('Send prompt');
+    expect(button().attributes('type')).toBe('submit');
+
+    await button().trigger('click');
+    expect(onStop).not.toHaveBeenCalled();
+    expect(wrapper.emitted('update:queue')?.[0]).toEqual([
+      [
+        { text: 'Next question' },
+      ],
+    ]);
+
+    await wrapper.setProps({ modelValue: '' });
+    expect(button().attributes('aria-label')).toBe('Stop generating');
+    wrapper.unmount();
+  });
+
+  it('sends from `PChatPromptSubmit` while submitted when the prompt only has files', async () => {
+    const wrapper = await mountSuspended(ChatPrompt, {
+      props: {
+        'modelValue': '',
+        'files': [
+          new File(['a'], 'notes.txt'),
+        ],
+        'queue': [],
+        'status': 'submitted',
+        'onUpdate:queue': () => {},
+      },
+      slots: {
+        default: () => h(ChatPromptSubmit, { status: 'submitted' }),
+      },
+    });
+
+    expect(wrapper.find('button[aria-label="Send prompt"]').exists()).toBe(true);
+  });
+
+  it('sends from `PChatPromptSubmit` after an error when the prompt has text', async () => {
+    const onReload = vi.fn();
+    // The status is only bound on the button, like in the docs examples
+    const wrapper = await mountSuspended(ChatPrompt, {
+      props: { modelValue: '' },
+      slots: {
+        default: () => h(ChatPromptSubmit, { status: 'error', onReload }),
+      },
+      attachTo: document.body,
+    });
+    const button = () => wrapper.find('button[aria-label]');
+
+    expect(button().attributes('aria-label')).toBe('Retry');
+
+    await wrapper.setProps({ modelValue: 'Next question' });
+    expect(button().attributes('aria-label')).toBe('Send prompt');
+
+    await button().trigger('click');
+    expect(wrapper.emitted('submit')).toHaveLength(1);
+    expect(onReload).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it.each([
+    [
+      'with `error`',
+      {
+        error: new Error('Error'),
+      },
+    ],
+    [
+      'while disabled',
+      { disabled: true },
+    ],
+  ])('keeps `PChatPromptSubmit` on retry after an error %s', async (_, props) => {
+    const wrapper = await mountSuspended(ChatPrompt, {
+      props: { modelValue: 'Next question', ...props },
+      slots: {
+        default: () => h(ChatPromptSubmit, { status: 'error' }),
+      },
+    });
+
+    expect(wrapper.find('button[aria-label]').attributes('aria-label')).toBe('Retry');
+  });
+
+  it('keeps `PChatPromptSubmit` on stop while streaming without `v-model:queue`', async () => {
+    const wrapper = await mountSuspended(ChatPrompt, {
+      props: { modelValue: 'Next question', status: 'streaming' },
+      slots: {
+        default: () => h(ChatPromptSubmit, { status: 'streaming' }),
+      },
+    });
+
+    expect(wrapper.find('button[aria-label]').attributes('aria-label')).toBe('Stop generating');
+  });
+
   describe('queued messages', () => {
     const queue = [
       { text: 'First' },
@@ -187,7 +306,11 @@ describe('chatPrompt', () => {
 
     async function mountQueue() {
       const wrapper = await mountSuspended(ChatPrompt, {
-        props: { modelValue: 'Draft', queue },
+        props: {
+          'modelValue': 'Draft',
+          queue,
+          'onUpdate:queue': () => {},
+        },
       });
       return { wrapper, item: wrapper.findAll('[data-slot="queueItem"]')[1]! };
     }
@@ -236,7 +359,7 @@ describe('chatPrompt', () => {
       const Parent = defineComponent({
         setup: () => () => h(ChatPrompt, {
           'queue': model.value,
-          'onUpdate:queue': (value?: typeof queue) => {
+          'onUpdate:queue': (value?: Array<any>) => {
             model.value = value ?? [];
           },
         }),
@@ -251,8 +374,9 @@ describe('chatPrompt', () => {
     it('keeps the message while the chat errored', async () => {
       const wrapper = await mountSuspended(ChatPrompt, {
         props: {
-          queue,
-          error: new Error('Error'),
+          'queue': queue,
+          'error': new Error('Error'),
+          'onUpdate:queue': () => {},
         },
       });
       const item = wrapper.findAll('[data-slot="queueItem"]')[1]!;
@@ -314,6 +438,110 @@ describe('chatPrompt', () => {
       expect(wrapper.emitted('update:queue')?.[0]).toEqual([
         [queue[0]],
       ]);
+    });
+  });
+
+  describe('with a queue the app keeps', () => {
+    const queue: Array<UIMessage> = [
+      {
+        id: '1',
+        role: 'user',
+        parts: [
+          { type: 'text', text: 'First' },
+        ],
+      },
+      {
+        id: '2',
+        role: 'user',
+        parts: [
+          { type: 'text', text: 'Second' },
+        ],
+      },
+    ];
+
+    async function mountQueue(props: Record<string, any> = {}) {
+      const wrapper = await mountSuspended(ChatPrompt, {
+        props: {
+          modelValue: 'Draft',
+          queue: [...queue],
+          ...props,
+        },
+      });
+      return { wrapper, item: wrapper.findAll('[data-slot="queueItem"]')[1]! };
+    }
+
+    it('lists the text of the messages', async () => {
+      const { wrapper } = await mountQueue();
+
+      expect(wrapper.findAll('[data-slot="queueItemLabel"]').map((label) => label.text())).toEqual(['First', 'Second']);
+    });
+
+    it('emits a submit while streaming for the app to queue', async () => {
+      const { wrapper } = await mountQueue({ modelValue: 'Next question', status: 'streaming' });
+      await wrapper.find('textarea').trigger('keydown', { key: 'Enter' });
+
+      expect(wrapper.emitted('submit')).toHaveLength(1);
+      expect(wrapper.emitted('update:queue')).toBeUndefined();
+    });
+
+    it('emits send without moving the message', async () => {
+      const { wrapper, item } = await mountQueue();
+      await item.findAll('button').at(-3)!.trigger('click');
+
+      expect(wrapper.emitted('send')?.[0]).toEqual([queue[1]]);
+      expect(wrapper.emitted('update:queue')).toBeUndefined();
+    });
+
+    it('emits remove', async () => {
+      const { wrapper, item } = await mountQueue();
+      await item.findAll('button').at(-1)!.trigger('click');
+
+      expect(wrapper.emitted('remove')?.[0]).toEqual([queue[1]]);
+      expect(wrapper.emitted('update:queue')).toBeUndefined();
+    });
+
+    it('puts the message back in the prompt and emits remove on edit', async () => {
+      const { wrapper, item } = await mountQueue();
+      await item.findAll('button').at(-2)!.trigger('click');
+
+      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['Second\nDraft']);
+      expect(wrapper.emitted('remove')?.[0]).toEqual([queue[1]]);
+    });
+
+    it('emits send while the chat errored to resume the queue', async () => {
+      const { wrapper, item } = await mountQueue({
+        error: new Error('Error'),
+      });
+      await item.findAll('button').at(-3)!.trigger('click');
+
+      expect(wrapper.emitted('send')?.[0]).toEqual([queue[1]]);
+    });
+
+    it('does not edit a message with file parts', async () => {
+      const wrapper = await mountSuspended(ChatPrompt, {
+        props: {
+          files: [],
+          queue: [
+            {
+              id: '1',
+              role: 'user',
+              parts: [
+                {
+                  type: 'file',
+                  mediaType: 'image/png',
+                  filename: 'a.png',
+                  url: 'data:image/png;base64,',
+                },
+              ],
+            },
+          ],
+        },
+      });
+
+      expect(wrapper.find('[data-slot="queueItemLabel"]').text()).toBe('a.png');
+
+      await wrapper.findAll('[data-slot="queueItem"] button').at(-2)!.trigger('click');
+      expect(wrapper.emitted('remove')).toBeUndefined();
     });
   });
 
@@ -411,6 +639,58 @@ describe('chatPrompt', () => {
     expect(wrapper.emitted('update:files')?.[0]).toEqual([
       [file],
     ]);
+  });
+
+  it('adds the files of a drop', async () => {
+    const wrapper = await mountSuspended(ChatPrompt, {
+      props: { files: [] },
+    });
+
+    const file = new File(['a'], 'notes.txt', { type: 'text/plain' });
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(file);
+    const textarea = wrapper.find('textarea').element;
+
+    const enter = drag('dragenter', dataTransfer);
+    textarea.dispatchEvent(enter);
+    await nextTick();
+
+    expect(enter.defaultPrevented).toBe(true);
+    expect(wrapper.attributes('data-dragging')).toBe('true');
+
+    const drop = drag('drop', dataTransfer);
+    textarea.dispatchEvent(drop);
+    await nextTick();
+
+    expect(drop.defaultPrevented).toBe(true);
+    expect(wrapper.attributes('data-dragging')).toBe('false');
+    expect(wrapper.emitted('update:files')?.[0]).toEqual([
+      [file],
+    ]);
+  });
+
+  it('leaves a text drag to the browser', async () => {
+    const wrapper = await mountSuspended(ChatPrompt, {
+      props: { files: [] },
+    });
+
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData('text/plain', 'Some text');
+    const textarea = wrapper.find('textarea').element;
+
+    const enter = drag('dragenter', dataTransfer);
+    textarea.dispatchEvent(enter);
+    await nextTick();
+
+    expect(wrapper.attributes('data-dragging')).toBe('false');
+
+    const over = drag('dragover', dataTransfer);
+    const drop = drag('drop', dataTransfer);
+    textarea.dispatchEvent(over);
+    textarea.dispatchEvent(drop);
+
+    expect([enter, over, drop].map((event) => event.defaultPrevented)).toEqual([false, false, false]);
+    expect(wrapper.emitted('update:files')).toBeUndefined();
   });
 
   it('removes a file from its attachment', async () => {

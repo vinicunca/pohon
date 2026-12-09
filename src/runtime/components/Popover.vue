@@ -81,6 +81,7 @@ const _props = withDefaults(
     openDelay: 0,
     closeDelay: 0,
     dismissible: true,
+    unmountOnHide: true,
   },
 );
 const emits = defineEmits<PopoverEmits>();
@@ -113,7 +114,12 @@ const rootProps = useForwardProps(props, props.mode === 'hover'
       'closeDelay',
       'enableTouch',
     ]
-  : ['defaultOpen', 'open', 'modal'], emits);
+  : [
+      'defaultOpen',
+      'open',
+      'modal',
+      'unmountOnHide',
+    ], emits);
 const portalProps = usePortal(toRef(() => props.portal));
 const contentProps = toRef(() => defu(props.content, { side: 'bottom', sideOffset: 8, collisionPadding: 8 }) as PopoverContentProps);
 const contentEvents = computed(() => {

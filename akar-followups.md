@@ -91,3 +91,7 @@ About 60 behavior fixes came in with no snapshot changes. They are worth knowing
 - Tooltip, HoverCard, NavigationMenu triggers get `type="button"`.
 
 Full list: `git log --oneline --no-merges v2.0.26..v2.0.27` in `../akar`.
+
+## Akar 2.4.0 (2026-12-10)
+
+Bumped from 2.0.27. Wired so far: `translations.dateFieldEmpty`, Pagination `aria-label`, Stepper `announce` (via locale `stepper.announcement`), Toaster `disableHoverPause`/`disableWindowBlurPause`. Akar 2.4.0 exposes more default labels (calendar, carousel, pin input, slider, ...) that upstream nuxt/ui has not wired; the Stepper `announce` and Toaster TODOs above are now done.

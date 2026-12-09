@@ -95,10 +95,13 @@ import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'akar';
 import { computed, ref, watch } from 'vue';
 import { useAppConfig } from '#imports';
 import { useComponentProps } from '../composables/useComponentProps';
+import { omitUnsafeAttrs } from '../utils';
 import { uv } from '../utils/uv';
 import PButton from './Button.vue';
 import PChatShimmer from './ChatShimmer.vue';
 import PIcon from './Icon.vue';
+
+defineOptions({ inheritAttrs: false });
 
 const _props = withDefaults(
   defineProps<ChatToolProps>(),
@@ -176,6 +179,7 @@ const chevronIconName = computed(() => props.chevronIcon || appConfig.ui.icons?.
     :unmount-on-hide="props.unmountOnHide"
     data-slot="root"
     :class="ui.root({ class: [props.ui?.root, props.class] })"
+    v-bind="omitUnsafeAttrs($attrs)"
     @update:open="setOpen"
   >
     <CollapsibleTrigger as-child :disabled="!hasContent()">

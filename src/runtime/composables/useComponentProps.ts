@@ -4,7 +4,7 @@ import { createContext } from 'akar';
 import defu from 'defu';
 import { computed, getCurrentInstance } from 'vue';
 import { useAppConfig } from '#imports';
-import { get } from '../utils';
+import { get, isUnsafeAs } from '../utils';
 
 export type ThemeContext = {
   defaults: ComputedRef<Record<string, Record<string, any> | undefined>>;
@@ -52,6 +52,17 @@ function propIsDefined(vnode: VNode | null | undefined, prop: string): boolean {
   const [camel, kebab] = propNames(prop);
   return vnode.props[camel] !== undefined
     || vnode.props[kebab] !== undefined;
+}
+
+/**
+ * Object props forwarded to an Akar part (`content`, `avatar`, …) carry their own `as`.
+ * Drops it when it's a component Vue would compile from a `template` string.
+ */
+function withoutUnsafeAs<T>(value: T): T {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !isUnsafeAs((value as any).as)) {
+    return value;
+  }
+  return { ...value, as: undefined };
 }
 
 /**
@@ -122,12 +133,19 @@ export function useComponentProps<T extends object>(name: string, props: T): T {
         return [themeValue, raw];
       }
 
-      if (vm && propIsDefined(vm.vnode, prop)) {
-        return raw;
+      // Never hand out an `as` component Vue would compile from a `template` string,
+      // so `:as` bound in untrusted markdown can't run code on render. It is treated
+      // as unset and falls back to the defaults below. Icons are guarded in `PIcon`.
+      const unsafe = prop === 'as' && isUnsafeAs(raw);
+
+      if (!unsafe && vm && propIsDefined(vm.vnode, prop)) {
+        return withoutUnsafeAs(raw);
       }
 
-      if (themeValue !== undefined) {
-        return themeValue;
+      // `<PTheme :props>` and `app.config` defaults can carry untrusted data too
+      // (a shared theme link), so the same check applies to them.
+      if (themeValue !== undefined && !(prop === 'as' && isUnsafeAs(themeValue))) {
+        return withoutUnsafeAs(themeValue);
       }
 
       // A global `app.config.ui.<name>.defaultVariants` value takes priority over
@@ -139,8 +157,8 @@ export function useComponentProps<T extends object>(name: string, props: T): T {
         ? get(appConfig.ui ?? {}, name)
         : appConfig.ui?.[name];
       const appConfigValue = appConfigEntry?.defaultVariants?.[prop];
-      if (appConfigValue !== undefined) {
-        return appConfigValue;
+      if (appConfigValue !== undefined && !(prop === 'as' && isUnsafeAs(appConfigValue))) {
+        return withoutUnsafeAs(appConfigValue);
       }
 
       // Only fall back to `raw` when `withDefaults` set an explicit default for
@@ -150,7 +168,12 @@ export function useComponentProps<T extends object>(name: string, props: T): T {
       // props are forwarded downstream.
       const propDef = (vm?.type as any)?.props?.[prop];
       if (propDef && Object.hasOwn(propDef, 'default')) {
-        return raw;
+        if (unsafe) {
+          return typeof propDef.default === 'function'
+            ? propDef.default(target)
+            : propDef.default;
+        }
+        return withoutUnsafeAs(raw);
       }
 
       return undefined;

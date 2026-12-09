@@ -14,7 +14,7 @@ export default {
     // Classes are never merged, so each state carries its own positioning
     footer: {
       true: {
-        viewport: 'h-0 bottom-[calc(var(--bottom-offset)+1rem)] sticky',
+        viewport: 'absolute top-auto bottom-full mb-4',
       },
       false: {
         viewport: 'top-[86%] absolute',

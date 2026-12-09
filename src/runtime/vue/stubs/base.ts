@@ -81,6 +81,11 @@ export function useNuxtApp() {
 }
 
 export function useRuntimeHook(name: string, fn: (...args: Array<any>) => void): void {
+  // `hooks` is shared by every app and scopes are never disposed during SSR, so the hook would leak
+  if (import.meta.env.SSR) {
+    return;
+  }
+
   const nuxtApp = useNuxtApp();
 
   const unregister = nuxtApp.hook(name, fn);

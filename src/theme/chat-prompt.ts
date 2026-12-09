@@ -12,7 +12,7 @@ export default (options: Required<ModuleOptions>) => ({
     root: 'relative flex flex-col items-stretch gap-2 px-2.5 py-2 w-full rounded-lg isolate before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-sm mt-$chat-prompt-queue-height',
     header: 'flex items-center gap-1.5',
     files: 'flex flex-wrap items-center gap-1.5 mt-0.5',
-    queue: 'absolute bottom-full inset-x-2.5 z-10 flex flex-col px-1 rounded-t-lg border border-b-0 border-border bg-background-elevated/50 backdrop-blur-sm overflow-hidden',
+    queue: 'absolute bottom-full inset-x-2.5 -z-1 flex flex-col px-1 rounded-t-lg border border-b-0 border-border bg-background-elevated/50 backdrop-blur-sm overflow-hidden',
     queueTrigger: 'flex items-center gap-1.5 w-full p-1.5 text-xs font-500 color-text-muted hover:color-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-inverted rounded-md',
     queueTriggerIcon: ['shrink-0 size-4 data-[state=open]:rotate-180', options.theme.transitions && 'transition-transform duration-200 ease-out motion-reduce:transition-none'],
     queueCount: 'color-text-dimmed tabular-nums',

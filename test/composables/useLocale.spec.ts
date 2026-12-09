@@ -165,7 +165,16 @@ describe('useLocale', () => {
   });
 
   it('labels the CommandPalette listbox in the App locale', async () => {
-    const wrapper = await mountInApp({ locale: fr }, () => h(PCommandPalette as Component));
+    const wrapper = await mountInApp({ locale: fr }, () => h(PCommandPalette as Component, {
+      groups: [
+        {
+          id: 'actions',
+          items: [
+            { label: 'Open file' },
+          ],
+        },
+      ],
+    }));
 
     expect(wrapper.get('[role="listbox"]').attributes('aria-label')).toBe('Résultats');
   });

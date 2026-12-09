@@ -70,11 +70,11 @@ export interface PageCardSlots {
 </script>
 
 <script setup lang="ts">
-import { useMouseInElement } from '@vueuse/core';
 import { Primitive } from 'akar';
 import { computed, effectScope, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useAppConfig } from '#imports';
 import { useComponentProps } from '../composables/useComponentProps';
+import { useSpotlight } from '../composables/useSpotlight';
 import { getSlotChildrenText, resolveAs } from '../utils';
 import { cancelIdleCallback, requestIdleCallback } from '../utils/prefetch';
 import { uv } from '../utils/uv';
@@ -110,14 +110,18 @@ onBeforeUnmount(() => {
   cancelIdleCallback(idleId);
 });
 
-const mouse = shallowRef<ReturnType<typeof useMouseInElement>>();
+const mouse = shallowRef<ReturnType<typeof useSpotlight>>();
 
 watch(() => props.spotlight && idle.value, (enabled, _, onCleanup) => {
   if (!enabled) {
     return;
   }
   const scope = effectScope(true);
-  mouse.value = scope.run(() => useMouseInElement(cardRef));
+  mouse.value = scope.run(() => useSpotlight(() => {
+    // Read `as` to establish reactive dependency: the root element changes with it
+    void as.value.root;
+    return cardRef.value;
+  }));
   onCleanup(() => {
     scope.stop();
     mouse.value = undefined;

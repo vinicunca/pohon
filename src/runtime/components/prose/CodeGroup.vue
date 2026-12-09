@@ -30,8 +30,11 @@ import { TabsContent, TabsIndicator, TabsList, TabsRoot, TabsTrigger } from 'aka
 import { computed, onBeforeUpdate, onMounted, ref, watch } from 'vue';
 import { useAppConfig, useState } from '#imports';
 import { useComponentProps } from '../../composables/useComponentProps';
+import { omitUnsafeAttrs } from '../../utils';
 import { uv } from '../../utils/uv';
 import PCodeIcon from './CodeIcon.vue';
+
+defineOptions({ inheritAttrs: false });
 
 const _props = withDefaults(
   defineProps<ProseCodeGroupProps>(),
@@ -105,7 +108,7 @@ onBeforeUpdate(() => rerenderCount.value++);
 </script>
 
 <template>
-  <TabsRoot v-model="model" :default-value="props.defaultValue" :unmount-on-hide="false" :class="ui.root({ class: [props.ui?.root, props.class] })">
+  <TabsRoot v-model="model" :default-value="props.defaultValue" :unmount-on-hide="false" :class="ui.root({ class: [props.ui?.root, props.class] })" v-bind="omitUnsafeAttrs($attrs)">
     <TabsList :class="ui.list({ class: props.ui?.list })">
       <TabsIndicator :class="ui.indicator({ class: props.ui?.indicator })" />
 

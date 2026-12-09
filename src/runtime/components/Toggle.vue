@@ -111,7 +111,7 @@ function onUpdate(value: boolean) {
   <AToggle
     v-slot="{ pressed }"
     v-bind="rootProps"
-    :name="disabled ? undefined : name"
+    :name="name"
     :disabled="disabled"
     as-child
     @update:model-value="onUpdate"

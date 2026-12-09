@@ -94,7 +94,7 @@ export type ChatMessagesSlots<T extends Array<UIMessage> = Array<UIMessage>> = {
 </script>
 
 <script setup lang="ts" generic="T extends UIMessage[] = UIMessage[]">
-import { useElementSize, useEventListener, useMutationObserver, watchThrottled } from '@vueuse/core';
+import { createReusableTemplate, useElementSize, useEventListener, useMutationObserver, watchThrottled } from '@vueuse/core';
 import { Presence } from 'akar';
 import { defu } from 'defu';
 import { computed, nextTick, onBeforeUnmount, onMounted, readonly, ref, shallowRef, toRef, watch } from 'vue';
@@ -170,6 +170,8 @@ const ui = computed(() => uv({
   footer: !!slots.footer,
 }));
 
+const [DefineViewportTemplate, ReuseViewportTemplate] = createReusableTemplate();
+
 const el = shallowRef<HTMLElement | null>(null);
 const parent = shallowRef<HTMLElement | null>(null);
 const messagesRefs = ref(new Map<string, HTMLElement>());
@@ -179,7 +181,6 @@ const isAtBottom = ref(true);
 const lastMessageHeight = ref(0);
 const footerRef = ref<HTMLElement | null>(null);
 const { height: footerHeight } = useElementSize(footerRef, undefined, { box: 'border-box' });
-const bottomOffset = computed(() => (props.spacingOffset || 0) + footerHeight.value);
 const lastMessageSubmitted = ref(false);
 const lastScrollTop = ref(0);
 const userScrolledUp = ref(false);
@@ -193,6 +194,22 @@ function registerMessageRef(id: string, element: ComponentPublicInstance | null)
   }
 }
 
+// Where a message sits in the scroll parent's content, and how far below the top `scrollToMessage` stops it:
+// the container's scroll padding (e.g. a floating header) and the message's scroll margin
+function getMessageOffset(element: HTMLElement, parent: HTMLElement) {
+  const isDocument = parent === document.documentElement;
+  const parentTop = isDocument
+    ? 0
+    : parent.getBoundingClientRect().top + parent.clientTop;
+  const scrollMarginTop = Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0;
+  const scrollPaddingTop = Number.parseFloat(window.getComputedStyle(parent).scrollPaddingTop) || 0;
+
+  return {
+    top: parent.scrollTop + element.getBoundingClientRect().top - parentTop,
+    stop: scrollMarginTop + scrollPaddingTop,
+  };
+}
+
 function scrollToMessage(id: string, smooth: boolean = true) {
   const element = messagesRefs.value.get(id);
   if (!element || !parent.value) {
@@ -200,16 +217,10 @@ function scrollToMessage(id: string, smooth: boolean = true) {
   }
 
   // Scroll the parent only, `scrollIntoView` would also scroll outer containers and move the page
-  const isDocument = parent.value === document.documentElement;
-  const parentTop = isDocument
-    ? 0
-    : parent.value.getBoundingClientRect().top + parent.value.clientTop;
-  const scrollMarginTop = Number.parseFloat(window.getComputedStyle(element).scrollMarginTop) || 0;
-  const scrollPaddingTop = Number.parseFloat(window.getComputedStyle(parent.value).scrollPaddingTop) || 0;
-  const top = parent.value.scrollTop + element.getBoundingClientRect().top - parentTop - scrollMarginTop - scrollPaddingTop;
+  const { top, stop } = getMessageOffset(element, parent.value);
 
   parent.value.scrollTo({
-    top,
+    top: top - stop,
     behavior: smooth ? 'smooth' : 'instant',
   });
 }
@@ -326,7 +337,8 @@ function updateLastMessageHeight() {
     return;
   }
 
-  const parentHeight = parent.value.getBoundingClientRect().height;
+  // The visible height, without the container's borders and scrollbar (the viewport when the page scrolls)
+  const parentHeight = parent.value.clientHeight;
 
   const lastMessage = props.messages.findLast((m) => m.role === 'user');
   if (!lastMessage) {
@@ -345,10 +357,10 @@ function updateLastMessageHeight() {
 
   // One gap after the last message, two when the footer follows it in the flow
   spacingOffset += (Number.parseFloat(elComputedStyle.rowGap) || Number.parseFloat(elComputedStyle.gap) || 0) * (slots.footer ? 2 : 1);
-  spacingOffset += Number.parseFloat(parentComputedStyle.paddingTop) || 0;
   spacingOffset += Number.parseFloat(parentComputedStyle.paddingBottom) || 0;
-  // `scrollToMessage` stops below the container's scroll padding (e.g. a floating header)
-  spacingOffset += Number.parseFloat(parentComputedStyle.scrollPaddingTop) || 0;
+  // A message near the top of the content can't scroll up to its stop, it rests where it is (e.g. the first one below the container's top padding)
+  const { top, stop } = getMessageOffset(lastMessageEl, parent.value);
+  spacingOffset += Math.min(top, stop);
 
   lastMessageHeight.value = Math.max(parentHeight - lastMessageEl.offsetHeight - spacingOffset, 0);
 
@@ -427,8 +439,28 @@ defineExpose({
     :data-status="props.status"
     data-slot="root"
     :class="ui.root({ class: [props.ui?.root, props.class] })"
-    :style="{ '--last-message-height': `${lastMessageHeight}px`, '--bottom-offset': slots.footer ? `${bottomOffset}px` : undefined }"
+    :style="{ '--last-message-height': `${lastMessageHeight}px` }"
   >
+    <DefineViewportTemplate>
+      <Presence :present="showAutoScroll">
+        <div :data-state="showAutoScroll ? 'open' : 'closed'" data-slot="viewport" :class="ui.viewport({ class: props.ui?.viewport })">
+          <slot name="viewport" :ui="ui" :on-click="onAutoScrollClick">
+            <PButton
+              v-if="props.autoScroll"
+              :icon="props.autoScrollIcon || appConfig.ui.icons.arrowDown"
+              color="neutral"
+              variant="outline"
+              :aria-label="t('chatMessages.autoScroll')"
+              v-bind="(typeof props.autoScroll === 'object' ? props.autoScroll : {})"
+              data-slot="autoScroll"
+              :class="ui.autoScroll({ class: props.ui?.autoScroll })"
+              @click="onAutoScrollClick"
+            />
+          </slot>
+        </div>
+      </Presence>
+    </DefineViewportTemplate>
+
     <slot :register-message-ref="registerMessageRef">
       <template v-for="message in props.messages" :key="message.id">
         <PChatMessage
@@ -462,25 +494,12 @@ defineExpose({
       </template>
     </PChatMessage>
 
-    <Presence :present="showAutoScroll">
-      <div :data-state="showAutoScroll ? 'open' : 'closed'" data-slot="viewport" :class="ui.viewport({ class: props.ui?.viewport })">
-        <slot name="viewport" :ui="ui" :on-click="onAutoScrollClick">
-          <PButton
-            v-if="props.autoScroll"
-            :icon="props.autoScrollIcon || appConfig.ui.icons.arrowDown"
-            color="neutral"
-            variant="outline"
-            :aria-label="t('chatMessages.autoScroll')"
-            v-bind="(typeof props.autoScroll === 'object' ? props.autoScroll : {})"
-            data-slot="autoScroll"
-            :class="ui.autoScroll({ class: props.ui?.autoScroll })"
-            @click="onAutoScrollClick"
-          />
-        </slot>
-      </div>
-    </Presence>
+    <ReuseViewportTemplate v-if="!slots.footer" />
 
-    <div v-if="!!slots.footer" ref="footerRef" aria-live="off" data-slot="footer" :class="ui.footer({ class: props.ui?.footer })">
+    <div v-else ref="footerRef" aria-live="off" data-slot="footer" :class="ui.footer({ class: props.ui?.footer })">
+      <!-- Anchored to the footer, out of the flow so it doesn't add a gap while it shows -->
+      <ReuseViewportTemplate />
+
       <slot name="footer" />
     </div>
   </div>

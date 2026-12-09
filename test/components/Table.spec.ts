@@ -4,7 +4,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { computed, h, ref } from 'vue';
+import { computed, createSSRApp, h, readonly, ref } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import theme from '#build/ui/table';
 import { PBadge, PButton, PCheckbox, PDropdownMenu } from '#components';
 import Table from '../../src/runtime/components/Table.vue';
@@ -1007,6 +1008,16 @@ describe('table', () => {
     expect(expanded.findAll('td').find((td) => td.text() === 'Expanded slot')?.attributes('colspan')).toBe(visibleColumns);
   });
 
+  it('accepts readonly data', async () => {
+    const wrapper = await mountSuspended(Table, {
+      props: {
+        data: readonly(data),
+      },
+    });
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(data.length);
+  });
+
   it('shows the loading row instead of the empty one while loading without data', async () => {
     const wrapper = await mountSuspended(Table, {
       props: { columns: columns as any, loading: true, empty: 'There is no data' },
@@ -1193,5 +1204,38 @@ describe('table', () => {
     expect(renderCell).not.toHaveBeenCalled();
 
     wrapper.unmount();
+  });
+
+  it.each([
+    [
+      'header',
+      { id: 'a', header: '' },
+    ],
+    [
+      'footer',
+      { id: 'a', header: 'A', footer: '' },
+    ],
+  ])('hydrates a column with an empty %s without mismatch', async (_, column) => {
+    const render = () => h(Table as any, {
+      columns: [column],
+    });
+    const container = document.createElement('div');
+    container.innerHTML = await renderToString(createSSRApp({ render }));
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const app = createSSRApp({ render });
+    app.mount(container);
+
+    const messages = [
+      ...warn.mock.calls,
+      ...error.mock.calls,
+    ].flat().join(' ');
+    app.unmount();
+    warn.mockRestore();
+    error.mockRestore();
+
+    // Vue only logs a hydration mismatch once per process, run these in isolation when debugging.
+    expect(messages).not.toMatch(/hydration/i);
   });
 });

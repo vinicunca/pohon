@@ -36,6 +36,7 @@ export interface EditorMentionMenuProps<T extends EditorMentionMenuItem = Editor
 import { computed, h, nextTick, onBeforeUnmount, onMounted, toRef } from 'vue';
 import { useAppConfig } from '#imports';
 import { useEditorMenu } from '../composables/useEditorMenu';
+import { useLocale } from '../composables/useLocale';
 import { uv } from '../utils/uv';
 import PAvatar from './Avatar.vue';
 import PIcon from './Icon.vue';
@@ -53,6 +54,7 @@ const props = withDefaults(
 const searchTerm = defineModel<string>('searchTerm', { default: '' });
 
 const appConfig = useAppConfig() as EditorMentionMenu['AppConfig'];
+const { t } = useLocale();
 
 const ui = computed(() => uv({
   extend: theme,
@@ -81,6 +83,7 @@ onMounted(async () => {
     options: props.options,
     suggestion: props.suggestion,
     appendTo: props.appendTo,
+    label: toRef(() => t('editorMentionMenu.label')),
     searchTerm,
     ui,
     onSelect: (editor, range, item) => {

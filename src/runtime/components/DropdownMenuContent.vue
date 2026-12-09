@@ -62,9 +62,9 @@ type DropdownMenuContentSlots<
 
 <script setup lang="ts" generic="T extends ArrayOrNested<DropdownMenuItem>">
 import { createReusableTemplate, reactiveOmit } from '@vueuse/core';
-import { DropdownMenuItem as AkarDropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuFilter, DropdownMenuGroup, DropdownMenuItemIndicator, DropdownMenuLabel, DropdownMenuPortal, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, useForwardPropsEmits } from 'akar';
+import { DropdownMenuItem as AkarDropdownMenuItem, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuFilter, DropdownMenuGroup, DropdownMenuItemIndicator, DropdownMenuLabel, DropdownMenuPortal, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, injectDropdownMenuRootContext, useForwardPropsEmits } from 'akar';
 import { defu } from 'defu';
-import { computed, ref, toRef } from 'vue';
+import { computed, ref, toRef, useTemplateRef, watch } from 'vue';
 import { useAppConfig } from '#imports';
 import { FieldGroupReset } from '../composables/useFieldGroup';
 import { useFilter } from '../composables/useFilter';
@@ -118,6 +118,27 @@ const inputProps = toRef(() => defu(props.filter, {
   placeholder: t('dropdownMenu.search'),
   variant: 'none',
 }) as Omit<InputProps, 'modelValue' | 'defaultValue'>);
+const inputRef = useTemplateRef('inputRef');
+
+// With `unmountOnHide: false` the content stays mounted while closed, so the input's
+// `autofocus` only runs on the first open. Focus it again on each open, after Akar's own focus.
+function onOpenAutoFocus(event: Event) {
+  if (!props.filter || inputProps.value.autofocus === false || event.defaultPrevented) {
+    return;
+  }
+
+  setTimeout(() => inputRef.value?.inputRef?.focus(), inputProps.value.autofocusDelay ?? 0);
+}
+
+// A sub menu's search lives in this component, which stays mounted with the root content
+// when `unmountOnHide` is `false`. Reset it when the menu opens again, as a remount would.
+if (props.sub) {
+  watch(injectDropdownMenuRootContext().open, (open) => {
+    if (open) {
+      _searchTerm.value = '';
+    }
+  });
+}
 
 const portalProps = usePortal(toRef(() => props.portal));
 const contentProps = useForwardPropsEmits(reactiveOmit(props, 'sub', 'items', 'portal', 'labelKey', 'descriptionKey', 'checkedIcon', 'loadingIcon', 'externalIcon', 'size', 'filter', 'filterFields', 'ignoreFilter', 'searchTerm', 'class', 'ui', 'uiOverride'), emits);
@@ -197,9 +218,10 @@ const hasFilteredItems = computed(() => filteredGroups.value.some((group) => gro
 
   <AkarDropdownMenu.Portal v-bind="portalProps">
     <FieldGroupReset>
-      <component :is="sub ? AkarDropdownMenu.SubContent : AkarDropdownMenu.Content" data-slot="content" :class="ui.content({ class: [uiOverride?.content, props.class] })" v-bind="contentProps">
+      <component :is="sub ? AkarDropdownMenu.SubContent : AkarDropdownMenu.Content" data-slot="content" :class="ui.content({ class: [uiOverride?.content, props.class] })" v-bind="contentProps" @open-auto-focus="onOpenAutoFocus">
         <AkarDropdownMenu.Filter v-if="!!filter" v-model="searchTerm" as-child>
           <PInput
+            ref="inputRef"
             autofocus
             autocomplete="off"
             :size="size"

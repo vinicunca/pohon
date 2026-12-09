@@ -94,7 +94,7 @@ catalog:
   '@vueuse/integrations': ^15.0.0
   '@vueuse/shared': ^15.0.0
   ai: ^7.0.165
-  akar: 2.0.27
+  akar: 2.4.0
   colortranslator: ^5.0.0
   consola: ^3.4.2
   defu: ^6.1.7

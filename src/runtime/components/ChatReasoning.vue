@@ -75,9 +75,12 @@ import { useAppConfig } from '#imports';
 import { useComponentProps } from '../composables/useComponentProps';
 import { useLocale } from '../composables/useLocale';
 import { useScrollShadow } from '../composables/useScrollShadow';
+import { omitUnsafeAttrs } from '../utils';
 import { uv } from '../utils/uv';
 import PChatShimmer from './ChatShimmer.vue';
 import PIcon from './Icon.vue';
+
+defineOptions({ inheritAttrs: false });
 
 const _props = withDefaults(
   defineProps<ChatReasoningProps>(),
@@ -220,6 +223,7 @@ watch(() => props.text, () => {
     :unmount-on-hide="props.unmountOnHide"
     data-slot="root"
     :class="ui.root({ class: [props.ui?.root, props.class] })"
+    v-bind="omitUnsafeAttrs($attrs)"
     @update:open="onUpdateOpen"
   >
     <CollapsibleTrigger as-child :disabled="!hasContent">

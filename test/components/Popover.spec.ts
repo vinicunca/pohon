@@ -61,6 +61,15 @@ describe('popover', () => {
         },
       },
     ],
+    [
+      'with unmountOnHide',
+      {
+        props: { ...props, open: false, unmountOnHide: false },
+        slots: {
+          content: () => 'Content slot',
+        },
+      },
+    ],
     // Slots
     [
       'with default slot',
@@ -145,6 +154,32 @@ describe('popover', () => {
 
     await vi.waitFor(() => expect(wrapper.find('[data-slot="content"]').exists()).toBe(true));
     wrapper.unmount();
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])('with unmountOnHide %s keeps the content mounted after closing: %s', async (unmountOnHide, kept) => {
+    const wrapper = await mountSuspended(Popover, {
+      props: { ...props, unmountOnHide },
+      slots: {
+        content: () => 'Content slot',
+      },
+    });
+
+    expect(wrapper.find('[data-slot="content"]').attributes('data-state')).toBe('open');
+
+    await wrapper.setProps({ open: false });
+
+    await vi.waitFor(() => {
+      const content = wrapper.find('[data-slot="content"]');
+      expect(content.exists()).toBe(kept);
+      if (kept) {
+        expect(content.attributes('data-state')).toBe('closed');
+        // `v-show` hides the popper wrapper around the content
+        expect((content.element.parentElement as HTMLElement).style.display).toBe('none');
+      }
+    });
   });
 
   it('passes accessibility tests', async () => {

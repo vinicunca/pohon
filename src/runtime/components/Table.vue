@@ -93,7 +93,7 @@ export interface TableProps<T extends TableData = TableData> extends TableOption
    * @defaultValue 'div'
    */
   as?: any;
-  data?: Array<T>;
+  data?: ReadonlyArray<T>;
   columns?: Array<TableColumn<T>>;
   caption?: string;
   meta?: TableMeta<T>;
@@ -261,7 +261,9 @@ const props = useComponentProps<TableProps<T>>('table', _props);
 const { t } = useLocale();
 const appConfig = useAppConfig() as Table['AppConfig'];
 
-const data = createRef(props.data ?? [], props.watchOptions?.deep !== false);
+const data = createRef(props.data
+  ? [...props.data]
+  : [], props.watchOptions?.deep !== false);
 
 const meta = computed(() => props.meta ?? {});
 
@@ -851,7 +853,7 @@ defineExpose({
             ]"
           >
             <slot :name="`${header.id}-header`" v-bind="header.getContext()">
-              <FlexRender v-if="!header.isPlaceholder" :render="header.column.columnDef.header" :props="header.getContext()" />
+              <FlexRender v-if="!header.isPlaceholder && header.column.columnDef.header !== ''" :render="header.column.columnDef.header" :props="header.getContext()" />
             </slot>
           </th>
         </tr>
@@ -934,7 +936,7 @@ defineExpose({
             ]"
           >
             <slot :name="`${header.id}-footer`" v-bind="header.getContext()">
-              <FlexRender v-if="!header.isPlaceholder" :render="header.column.columnDef.footer" :props="header.getContext()" />
+              <FlexRender v-if="!header.isPlaceholder && header.column.columnDef.footer !== ''" :render="header.column.columnDef.footer" :props="header.getContext()" />
             </slot>
           </th>
         </tr>

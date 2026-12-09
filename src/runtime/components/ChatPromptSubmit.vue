@@ -87,12 +87,13 @@ export interface ChatPromptSubmitEmits {
 
 <script setup lang="ts">
 import { reactiveOmit } from '@vueuse/core';
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 import { useAppConfig } from '#imports';
 import { useComponentProps } from '../composables/useComponentProps';
 import { useForwardProps } from '../composables/useForwardProps';
 import { useLocale } from '../composables/useLocale';
 import { transformUI } from '../utils';
+import { chatPromptSubmitInjectionKey } from '../utils/chat';
 import { uv } from '../utils/uv';
 import PButton from './Button.vue';
 
@@ -120,7 +121,13 @@ const appConfig = useAppConfig() as ChatPromptSubmit['AppConfig'];
 
 const buttonProps = useForwardProps(reactiveOmit(props, 'icon', 'color', 'variant', 'status', 'disabled', 'streamingIcon', 'streamingColor', 'streamingVariant', 'submittedIcon', 'submittedColor', 'submittedVariant', 'errorIcon', 'errorColor', 'errorVariant', 'class', 'ui'));
 
-const disabled = computed(() => props.status === 'ready'
+// Inside a `PChatPrompt` that would queue or send what is typed, the button submits it instead of stopping or retrying
+const prompt = inject(chatPromptSubmitInjectionKey, undefined);
+const currentStatus = computed(() => prompt?.value.queue || (props.status === 'error' && prompt?.value.send)
+  ? 'ready'
+  : props.status);
+
+const disabled = computed(() => currentStatus.value === 'ready'
   ? props.disabled
   : false);
 
@@ -157,14 +164,14 @@ const statusButtonProps = computed(() => ({
       emits('reload', e);
     },
   },
-} satisfies { [key: string]: ButtonProps })[props.status]);
+} satisfies { [key: string]: ButtonProps })[currentStatus.value]);
 
 const ariaLabel = computed(() => ({
   ready: t('chatPromptSubmit.label'),
   submitted: t('chatPromptSubmit.stop'),
   streaming: t('chatPromptSubmit.stop'),
   error: t('chatPromptSubmit.reload'),
-})[props.status]);
+})[currentStatus.value]);
 
 const ui = computed(() => uv({
   extend: theme,

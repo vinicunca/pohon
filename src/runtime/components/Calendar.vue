@@ -11,7 +11,7 @@ import type {
   RangeCalendarRootProps,
   YearPickerRootProps,
 } from 'akar';
-import type { Component, ComputedRef, VNode } from 'vue';
+import type { Component, ComponentPublicInstance, ComputedRef, VNode } from 'vue';
 import type { ComponentConfig } from '../types/uv';
 import type { ButtonProps } from './Button.vue';
 import type { IconProps } from './Icon.vue';
@@ -152,7 +152,7 @@ export interface CalendarSlots {
 <script setup lang="ts" generic="R extends boolean, M extends boolean">
 import { reactiveOmit } from '@vueuse/core';
 import { CalendarCell, CalendarCellTrigger, CalendarGrid, CalendarGridBody, CalendarGridHead, CalendarGridRow, CalendarHeadCell, CalendarHeader, CalendarHeading, CalendarNext, CalendarPrev, CalendarRoot, MonthPickerCell, MonthPickerCellTrigger, MonthPickerGrid, MonthPickerGridBody, MonthPickerGridRow, MonthPickerHeader, MonthPickerHeading, MonthPickerNext, MonthPickerPrev, MonthPickerRoot, MonthRangePickerCell, MonthRangePickerCellTrigger, MonthRangePickerGrid, MonthRangePickerGridBody, MonthRangePickerGridRow, MonthRangePickerHeader, MonthRangePickerHeading, MonthRangePickerNext, MonthRangePickerPrev, MonthRangePickerRoot, RangeCalendarCell, RangeCalendarCellTrigger, RangeCalendarGrid, RangeCalendarGridBody, RangeCalendarGridHead, RangeCalendarGridRow, RangeCalendarHeadCell, RangeCalendarHeader, RangeCalendarHeading, RangeCalendarNext, RangeCalendarPrev, RangeCalendarRoot, YearPickerCell, YearPickerCellTrigger, YearPickerGrid, YearPickerGridBody, YearPickerGridRow, YearPickerHeader, YearPickerHeading, YearPickerNext, YearPickerPrev, YearPickerRoot, YearRangePickerCell, YearRangePickerCellTrigger, YearRangePickerGrid, YearRangePickerGridBody, YearRangePickerGridRow, YearRangePickerHeader, YearRangePickerHeading, YearRangePickerNext, YearRangePickerPrev, YearRangePickerRoot } from 'akar';
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useAppConfig } from '#imports';
 import { useComponentProps } from '../composables/useComponentProps';
 import { useForwardProps } from '../composables/useForwardProps';
@@ -284,6 +284,23 @@ function cycleView() {
     ? minView.value
     : VIEWS[VIEWS.indexOf(view.value) + 1]!;
   view.value = next;
+  keepFocus('[data-slot="heading"] button');
+}
+
+const rootRef = useTemplateRef<ComponentPublicInstance>('rootRef');
+
+// Each view is a different picker, so the focused element is gone after a switch
+async function keepFocus(selector: string) {
+  if (!rootRef.value?.$el.contains(document.activeElement)) {
+    return;
+  }
+  await nextTick();
+  // Focus falls back to the body when the old picker goes, anywhere else means something else took it
+  const active = document.activeElement;
+  if (active && active !== document.body && !rootRef.value?.$el.contains(active)) {
+    return;
+  }
+  rootRef.value?.$el.querySelector(selector)?.focus();
 }
 
 function resolveDateValue(value: DateValue | Array<DateValue> | DateRange | null | undefined): DateValue | undefined {
@@ -317,8 +334,15 @@ function setPlaceholder(date: DateValue) {
   emits('update:placeholder', date);
 }
 
+// The picker keeps an uncontrolled value internally and is replaced on each view change.
+const uncontrolledValue = shallowRef(props.modelValue ?? props.defaultValue);
+watch(() => props.modelValue, (value) => {
+  uncontrolledValue.value = value;
+});
+
 function onSelect(value: DateValue | DateRange) {
   if (isMinView.value) {
+    uncontrolledValue.value = value as CalendarDefaultValue<R, M>;
     emits('update:modelValue', value as CalendarModelValue<R, M>);
     return;
   }
@@ -328,6 +352,7 @@ function onSelect(value: DateValue | DateRange) {
     setPlaceholder(resolved);
   }
   setView(VIEWS[VIEWS.indexOf(view.value) - 1]!);
+  keepFocus('[data-focused]');
 }
 
 function paginateYear(date: DateValue, sign: -1 | 1) {
@@ -440,11 +465,12 @@ const ui = computed(() => uv({
 
 <template>
   <Picker.Root
+    ref="rootRef"
     v-slot="{ weekDays, grid, date }"
     v-bind="rootProps"
     :calendar-label="calendarLabel"
     :model-value="(isMinView ? (props.modelValue as DateValue | DateValue[] | DateRange) : undefined)"
-    :default-value="(isMinView ? (props.defaultValue as DateValue | DateValue[] | DateRange) : undefined)"
+    :default-value="(isMinView ? (uncontrolledValue as DateValue | DateValue[] | DateRange) : undefined)"
     :placeholder="placeholder"
     data-slot="root"
     :class="ui.root({ class: [props.ui?.root, props.class] })"

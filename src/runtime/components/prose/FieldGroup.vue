@@ -26,6 +26,7 @@ import { Primitive } from 'akar';
 import { computed } from 'vue';
 import { useAppConfig } from '#imports';
 import { useComponentProps } from '../../composables/useComponentProps';
+import { isUnsafeAs } from '../../utils';
 import { uv } from '../../utils/uv';
 
 const _props = defineProps<ProseFieldGroupProps>();
@@ -43,7 +44,7 @@ const ui = computed(() => uv({
 </script>
 
 <template>
-  <Primitive :as="props.as" :class="ui({ class: [props.ui?.base, props.class] })">
+  <Primitive :as="typeof props.as === 'string' && !isUnsafeAs(props.as) ? props.as : undefined" :class="ui({ class: [props.ui?.base, props.class] })">
     <slot />
   </Primitive>
 </template>

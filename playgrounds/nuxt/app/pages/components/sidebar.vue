@@ -28,7 +28,7 @@ const initialMessages: Array<UIMessage> = [
   },
 ];
 
-const { messages, status, error, sendMessage, regenerate, stop } = useChat({
+const { messages, status, sendMessage, regenerate, stop } = useChat({
   messages: initialMessages,
   onError(error) {
     console.error(error);
@@ -124,7 +124,6 @@ function onSubmit() {
         <PChatPrompt
           v-model="input"
           :status="status"
-          :error="error"
           variant="subtle"
           size="sm"
           @submit="onSubmit"

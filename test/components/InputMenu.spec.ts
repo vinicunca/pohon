@@ -530,6 +530,141 @@ describe('inputMenu', () => {
     expect(wrapper.find('[data-slot="trailingIcon"]').exists()).toBe(false);
   });
 
+  it('keeps the content mounted when closed with unmountOnHide false', async () => {
+    const wrapper = await mountSuspended(InputMenu, {
+      props: { items, portal: false, unmountOnHide: false },
+    });
+
+    expect(wrapper.findAll('[data-slot="item"]')).toHaveLength(items.length);
+  });
+
+  it('does not select the highlighted item again on enter while closed with unmountOnHide false', async () => {
+    const wrapper = mount(InputMenu, {
+      attachTo: document.body,
+      props: {
+        items: ['Option 1', 'Option 2'],
+        portal: false,
+        unmountOnHide: false,
+      },
+    });
+
+    await flushPromises();
+
+    const input = wrapper.find('input');
+    await input.trigger('keydown', { key: 'ArrowDown' });
+    await flushPromises();
+    expect(wrapper.find('[data-highlighted]').exists()).toBe(true);
+
+    await input.trigger('keydown', { key: 'Escape' });
+    await flushPromises();
+    expect(input.attributes('aria-expanded')).toBe('false');
+
+    await input.trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+
+    wrapper.unmount();
+  });
+
+  describe('`item` slot prop', () => {
+    const triggerSlots = ['leading', 'default', 'trailing'] as const;
+
+    function renderTriggerSlots(mountProps: Record<string, any>) {
+      const received: Record<string, unknown> = {};
+
+      mount(InputMenu, {
+        props: { items, ...mountProps },
+        slots: Object.fromEntries(triggerSlots.map((name) => [
+          name,
+          (slotProps: any) => {
+            received[name] = slotProps.item;
+            return '';
+          },
+        ])),
+      });
+
+      return received;
+    }
+
+    it.each([
+      [
+        'with valueKey',
+        { valueKey: 'value', modelValue: 'todo' },
+        items[1],
+      ],
+      [
+        'with object modelValue',
+        { modelValue: items[1] },
+        items[1],
+      ],
+      [
+        'with by and a copied object',
+        {
+          by: 'value',
+          modelValue: { ...items[1] },
+        },
+        items[1],
+      ],
+      [
+        'with object modelValue missing from items',
+        { items: [], modelValue: items[1] },
+        items[1],
+      ],
+      [
+        'with valueKey and modelValue missing from items',
+        { items: [], valueKey: 'value', modelValue: 'todo' },
+        undefined,
+      ],
+      ['without modelValue', {}, undefined],
+      [
+        'with multiple and valueKey',
+        {
+          multiple: true,
+          valueKey: 'value',
+          modelValue: ['backlog', 'done'],
+        },
+        [items[0], items[3]],
+      ],
+      [
+        'with multiple and no selection',
+        { multiple: true, valueKey: 'value', modelValue: [] },
+        [],
+      ],
+      [
+        'with autocomplete mode',
+        { mode: 'autocomplete', valueKey: 'value', modelValue: 'todo' },
+        undefined,
+      ],
+      [
+        'with autocomplete mode and multiple',
+        {
+          mode: 'autocomplete',
+          multiple: true,
+          valueKey: 'value',
+          modelValue: 'todo',
+        },
+        [],
+      ],
+    ])('%s', (_, mountProps, expected) => {
+      expect(renderTriggerSlots(mountProps)).toStrictEqual({ leading: expected, default: expected, trailing: expected });
+    });
+
+    it('finds the item inside groups', () => {
+      expect(renderTriggerSlots({
+        items: [
+          [
+            { label: 'Status', type: 'label' },
+            ...items.slice(0, 2),
+          ],
+          items.slice(2),
+        ],
+        valueKey: 'value',
+        modelValue: 'done',
+      }).default).toStrictEqual(items[3]);
+    });
+  });
+
   // `root` and `base` are the same element in `multiple` mode, so the rounding
   // has to come from the element's own position, not from a `group` ancestor.
   it('with multiple rounds its corners inside a FieldGroup', async () => {

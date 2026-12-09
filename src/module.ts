@@ -3,7 +3,7 @@ import type { I18nLocale } from './utils/locales';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { IconUsageScanner } from '@nuxt/icon/utils';
-import { addComponentsDir, addImports, addImportsDir, addPluginTemplate, createResolver, defineNuxtModule, findPath, getLayerDirectories, hasNuxtModule } from '@nuxt/kit';
+import { addComponentsDir, addImports, addImportsDir, addPluginTemplate, createResolver, defineNuxtModule, directoryToURL, findPath, getLayerDirectories, hasNuxtModule, tryResolveModule } from '@nuxt/kit';
 import { defu } from 'defu';
 import { name, version } from '../package.json';
 import { publicComposables } from './imports';
@@ -238,7 +238,14 @@ export default defineNuxtModule<ModuleOptions>({
       }
     });
 
-    nuxt.options.build.transpile.push('akar');
+    // Transpiling `akar` serves its modules unbundled in dev, so only do it when the app or a layer resolves another copy
+    const [uiAkar, ...layerAkars] = await Promise.all([
+      tryResolveModule('akar', import.meta.url),
+      ...getLayerDirectories(nuxt).map((layer) => tryResolveModule('akar', directoryToURL(layer.root))),
+    ]);
+    if (layerAkars.some((path) => path && path !== uiAkar)) {
+      nuxt.options.build.transpile.push('akar');
+    }
 
     // Isolate root node from portaled components
     nuxt.options.app.rootAttrs = nuxt.options.app.rootAttrs || {};

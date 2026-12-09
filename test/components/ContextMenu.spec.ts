@@ -3,7 +3,7 @@ import type { ContextMenuProps } from '../../src/runtime/components/ContextMenu.
 import type { ComponentConfig } from '../../src/runtime/types/uv';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { ContextMenuRoot } from 'akar';
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { defineComponent, h } from 'vue';
 import theme from '#build/ui/context-menu';
@@ -303,6 +303,32 @@ describe('contextMenu', () => {
 
     expect(wrapper.find('[data-slot="content"]').exists()).toBe(true);
     expect(wrapper.findComponent(ContextMenuRoot).props('pressOpenDelay')).toBe(100);
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])('with unmountOnHide %s keeps the content mounted after closing: %s', async (unmountOnHide, kept) => {
+    const wrapper = await mountSuspended(ContextMenu, {
+      props: { ...props, open: true, unmountOnHide },
+      slots: {
+        default: () => h('span', 'Right Click'),
+      },
+    });
+
+    expect(wrapper.find('[data-slot="content"]').attributes('data-state')).toBe('open');
+
+    await wrapper.setProps({ open: false });
+
+    await vi.waitFor(() => {
+      const content = wrapper.find('[data-slot="content"]');
+      expect(content.exists()).toBe(kept);
+      if (kept) {
+        expect(content.attributes('data-state')).toBe('closed');
+        // `v-show` hides the popper wrapper around the content
+        expect((content.element.parentElement as HTMLElement).style.display).toBe('none');
+      }
+    });
   });
 
   it('passes accessibility tests', async () => {
