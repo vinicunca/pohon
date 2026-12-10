@@ -825,7 +825,7 @@ defineExpose({
   <Component.Root
     ref="comboboxRootRef"
     v-slot="{ modelValue, open }"
-    v-bind="rootProps"
+    v-bind="(rootProps as any)"
     :name="name"
     :disabled="disabled"
     :data-slot="($attrs['data-slot'] as string | undefined) ?? 'root'"
