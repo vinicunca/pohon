@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.9.0](https://github.com/vinicunca/pohon/compare/v2.8.1...v2.9.0) (2026-12-10)
+
+### Bug Fixes
+
+* add domain for playground ([ff31e35](https://github.com/vinicunca/pohon/commit/ff31e3532d31913987b5b3a2522fcbb56c528712))
+* cross env ([aef756d](https://github.com/vinicunca/pohon/commit/aef756d2b4fee009bd7347f695e3452b8781b342))
+* input menu type ([817411a](https://github.com/vinicunca/pohon/commit/817411afc5545ef4b7030f6601a3732784e50884))
+* **vue:** use server head during SSR ([db473a5](https://github.com/vinicunca/pohon/commit/db473a568cbde831e6e01b8f9005fd7e214c12de))
+
 ## [2.8.1](https://github.com/vinicunca/pohon/compare/v2.8.0...v2.8.1) (2026-11-16)
 
 ### Bug Fixes
