@@ -98,6 +98,7 @@ catalog:
   better-sqlite3: ^13.2.0
   colortranslator: ^5.0.0
   consola: ^3.4.2
+  cross-env: ^10.1.0
   defu: ^6.1.7
   embla-carousel: ^8.6.0
   embla-carousel-auto-height: ^8.6.0
