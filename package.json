@@ -2,7 +2,7 @@
   "name": "pohon-ui",
   "type": "module",
   "version": "2.8.1",
-  "packageManager": "pnpm@12.21.0",
+  "packageManager": "pnpm@12.28.0",
   "description": "A UI Library for Modern Web Apps, powered by Vue & UnoCSS.",
   "license": "MIT",
   "homepage": "https://pohon.vinicunca.dev",
@@ -124,7 +124,7 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
-    "build": "nuxt-module-build build",
+    "build": "NODE_OPTIONS=--max-old-space-size=8192 nuxt-module-build build",
     "prepack": "pnpm build",
     "dev": "nuxt dev playgrounds/nuxt --uiDev",
     "dev:build": "nuxt build playgrounds/nuxt",
@@ -293,6 +293,7 @@
     "@unocss/preset-wind4": "catalog:",
     "@vinicunca/eslint-config": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
+    "better-sqlite3": "catalog:",
     "@vue/test-utils": "catalog:",
     "ai": "catalog:",
     "eslint": "catalog:",
